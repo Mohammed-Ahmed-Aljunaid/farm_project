@@ -1,0 +1,83 @@
+/* Custom styles for the application */
+body {
+    font-family: 'Tajawal', sans-serif;
+}
+
+/* RTL fixes */
+.dropdown-menu {
+    right: 0;
+    left: auto;
+    text-align: right;
+}
+
+.dropdown-menu.dropdown-menu-right {
+    right: auto;
+    left: 0;
+}
+
+/* Custom table styles */
+.table th {
+    text-align: right;
+}
+
+/* Custom form styles */
+.form-control {
+    text-align: right;
+}
+
+/* Custom badge styles */
+.badge {
+    font-size: 0.85em;
+}
+
+/* Custom card styles */
+.card-header {
+    text-align: right;
+}
+
+/* Custom button styles */
+.btn {
+    font-family: 'Tajawal', sans-serif;
+}
+
+/* Custom modal styles */
+.modal-header {
+    text-align: right;
+}
+
+.modal-footer {
+    text-align: left;
+}
+
+/* Custom chart styles */
+.chart-container {
+    position: relative;
+    height: 300px;
+}
+
+/* Custom spinner styles */
+.spinner-border {
+    width: 3rem;
+    height: 3rem;
+}
+
+/* Custom alert styles */
+.alert {
+    text-align: right;
+}
+
+/* Custom pagination styles */
+.pagination {
+    justify-content: flex-start;
+}
+
+/* Custom responsive styles */
+@media (max-width: 768px) {
+    .small-box {
+        margin-bottom: 1rem;
+    }
+
+    .card {
+        margin-bottom: 1rem;
+    }
+}
