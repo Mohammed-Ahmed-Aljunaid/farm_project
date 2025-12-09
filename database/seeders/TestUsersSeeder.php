@@ -51,10 +51,6 @@ class TestUsersSeeder extends Seeder
         $farmer = Farmer::create([
             'user_id' => $farmerUser->id,
             'created_by' => $admin->id,
-            'name' => 'أحمد محمد الحضرمي',
-            'address' => 'الزهرة - منطقة تهامة - الحديدة',
-            'phone' => '967773456789',
-            'email' => 'farmer@thamor.com',
         ]);
 
         // إنشاء مزارع للمزارع
@@ -219,10 +215,6 @@ class TestUsersSeeder extends Seeder
         $farmer2 = Farmer::create([
             'user_id' => $farmer2User->id,
             'created_by' => $admin->id,
-            'name' => 'علي محمد الشرعبي',
-            'address' => 'يافع - لحج',
-            'phone' => '967734567890',
-            'email' => 'farmer2@thamor.com',
         ]);
 
         Farm::create([

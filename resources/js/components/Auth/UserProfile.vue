@@ -38,9 +38,9 @@
               <i class="fas fa-user"></i>
             </div>
             <div class="profile-title">
-              <h2>{{ user.name }}</h2>
+              <h2>{{ user ? user.name : '...' }}</h2>
               <div class="profile-meta">
-                <span class="role-badge" :class="getRoleClass(user.role)">
+                <span v-if="user" class="role-badge" :class="getRoleClass(user.role)">
                   {{ getRoleLabel(user.role) }}
                 </span>
                 <span class="status-indicator">
@@ -62,28 +62,28 @@
                   <label class="detail-label">البريد الإلكتروني</label>
                   <div class="detail-value">
                     <i class="fas fa-envelope"></i>
-                    <span>{{ user.email }}</span>
+                    <span>{{ user ? user.email : '...' }}</span>
                   </div>
                 </div>
                 <div class="detail-item">
                   <label class="detail-label">رقم الهاتف</label>
                   <div class="detail-value">
                     <i class="fas fa-phone"></i>
-                    <span>{{ user.phone }}</span>
+                    <span>{{ user ? user.phone : '...' }}</span>
                   </div>
                 </div>
                 <div class="detail-item">
                   <label class="detail-label">الرقم الوطني</label>
                   <div class="detail-value">
                     <i class="fas fa-id-card"></i>
-                    <span>{{ user.national_id || 'غير محدد' }}</span>
+                    <span>{{ user ? (user.national_id || 'غير محدد') : '...' }}</span>
                   </div>
                 </div>
                 <div class="detail-item">
                   <label class="detail-label">تاريخ التسجيل</label>
                   <div class="detail-value">
                     <i class="fas fa-calendar-alt"></i>
-                    <span>{{ formatDate(user.created_at) }}</span>
+                    <span>{{ user ? formatDate(user.created_at) : '...' }}</span>
                   </div>
                 </div>
               </div>
@@ -98,14 +98,14 @@
                   <label class="detail-label">المدينة</label>
                   <div class="detail-value">
                     <i class="fas fa-city"></i>
-                    <span>{{ user.city }}</span>
+                    <span>{{ user ? user.city : '...' }}</span>
                   </div>
                 </div>
                 <div class="detail-item">
                   <label class="detail-label">العنوان التفصيلي</label>
                   <div class="detail-value">
                     <i class="fas fa-home"></i>
-                    <span>{{ user.address }}</span>
+                    <span>{{ user ? user.address : '...' }}</span>
                   </div>
                 </div>
               </div>
@@ -121,7 +121,7 @@
                     <i class="fas fa-sign-in-alt"></i>
                   </div>
                   <div class="stat-content">
-                    <h4>{{ user.login_count || 0 }}</h4>
+                    <h4>{{ user ? (user.login_count || 0) : 0 }}</h4>
                     <p>مرات الدخول</p>
                   </div>
                 </div>
@@ -130,7 +130,7 @@
                     <i class="fas fa-clock"></i>
                   </div>
                   <div class="stat-content">
-                    <h4>{{ user.last_login ? formatDate(user.last_login) : 'لم يسجل دخوله بعد' }}</h4>
+                    <h4>{{ user ? (user.last_login ? formatDate(user.last_login) : 'لم يسجل دخوله بعد') : '...' }}</h4>
                     <p>آخر دخول</p>
                   </div>
                 </div>
@@ -248,7 +248,7 @@
       const route = useRoute();
       const authStore = useAuthStore();
       const usersStore = useUsersStore();
-      const user = ref({});
+      const user = ref(null); // تهيئة كـ null لسهولة التحقق
       const loading = ref(true);
       const error = ref(null);
       const editUser = reactive({
@@ -274,12 +274,13 @@ const fetchUserProfile = async () => {
     if (route.params.id) {
       // جلب بيانات مستخدم محدد باستخدام معرفه
       response = await usersStore.fetchUser(route.params.id);
+      user.value = response.data;
     } else {
-      // جلب بيانات المستخدم الحالي
+      // دائماً قم بجلب بيانات المستخدم الحالي الكاملة من الـ API
       response = await authStore.fetchUserProfile();
+      // تصحيح: البيانات تأتي داخل مفتاح 'user' في الاستجابة
+      user.value = response.data.user;
     }
-
-    user.value = response.data;
   } catch (err) {
     error.value = 'فشل في تحميل بيانات الملف الشخصي';
   } finally {
@@ -288,6 +289,8 @@ const fetchUserProfile = async () => {
 };
       const showEditForm = () => {
         // Copy user data to edit form
+        if (!user.value) return;
+
         Object.assign(editUser, {
           name: user.value.name,
           email: user.value.email,
@@ -310,11 +313,14 @@ const fetchUserProfile = async () => {
             await usersStore.updateUser(route.params.id, editUser);
           } else {
             // تحديث بيانات المستخدم الحالي
-            await authStore.updateUserProfile(editUser);
+            const response = await authStore.updateUserProfile(editUser);
+            // تحديث بيانات المستخدم المحلي بعد التحديث الناجح
+            user.value = response.data;
           }
 
           const modal = Modal.getInstance(document.getElementById('editProfileModal'));
-          modal.hide();
+          if (modal) modal.hide();
+
           fetchUserProfile(); // Refresh data
         } catch (err) {
           error.value = 'فشل في تحديث بيانات الملف الشخصي';

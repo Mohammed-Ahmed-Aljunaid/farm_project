@@ -1,55 +1,32 @@
 <?php
-// app/Http/Controllers/UserController.php
+
 namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Spatie\QueryBuilder\QueryBuilder;
 
 class UserController extends Controller
 {
     /**
-     * عرض قائمة المستخدمين
+     * Display a listing of the resource.
      */
     public function index(Request $request)
     {
-        $query = User::query();
+        $users = QueryBuilder::for(User::class)
+            ->allowedFilters(['name', 'email', 'role', 'is_active'])
+            ->allowedSorts(['name', 'created_at'])
+            ->paginate($request->get('per_page', 15));
 
-        // فلترة حسب الدور
-        if ($request->has('role')) {
-            $query->where('role', $request->role);
-        }
-
-        // فلترة حسب الحالة
-        if ($request->has('is_active')) {
-          $query->where('is_active', $request->is_active);
-        }
-
-        // البحث
-        if ($request->has('search')) {
-            $search = $request->search;
-            $query->where(function($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%");
-            });
-        }
-
-        $users = $query->latest()->paginate(10);
-return response()->json($users, 201);
-    
+        return response()->json($users);
     }
 
     /**
-     * عرض نموذج إنشاء مستخدم جديد
+     * Store a newly created resource in storage.
      */
-
-
-    /**
-     * إنشاء مستخدم جديد
-     */
-    public function create(Request $request)
+    public function store(Request $request)
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -64,38 +41,27 @@ return response()->json($users, 201);
         ]);
 
         $validated['password'] = Hash::make($validated['password']);
-
-        if (!isset($validated['is_active'])) {
-          $validated['is_active'] = true;
-     }
+        $validated['is_active'] = $validated['is_active'] ?? true;
 
         $user = User::create($validated);
-return response()->json($user, 201);
 
+        // Assign role using Spatie Permission
+        $user->assignRole($validated['role']);
+
+        return response()->json($user, 201);
     }
 
     /**
-     * عرض مستخدم محدد
+     * Display the specified resource.
      */
-    public function show(Request $request, $id)
+    public function show($id)
     {
         $user = User::findOrFail($id);
-
         return response()->json($user);
-
     }
 
     /**
-     * عرض نموذج تعديل مستخدم
-     */
-    public function edit($id)
-    {
-        $user = User::findOrFail($id);
-        return view('users.edit', compact('user'));
-    }
-
-    /**
-     * تحديث مستخدم
+     * Update the specified resource in storage.
      */
     public function update(Request $request, $id)
     {
@@ -104,11 +70,11 @@ return response()->json($user, 201);
         $validated = $request->validate([
             'name' => 'sometimes|string|max:255',
             'email' => ['sometimes', 'email', Rule::unique('users')->ignore($id)],
-            'password' => 'sometimes|min:8|confirmed',
+            'password' => 'sometimes|min:8',
             'phone' => ['sometimes', Rule::unique('users')->ignore($id)],
             'city' => 'sometimes|string',
             'address' => 'sometimes|string',
-            'national_id' => ['sometimes', Rule::unique('users')->ignore($id)],
+            'national_id' => ['sometimes', 'nullable', Rule::unique('users')->ignore($id)],
             'role' => 'sometimes|in:admin,consultant,farmer,user',
             'is_active' => 'sometimes|boolean'
         ]);
@@ -117,36 +83,42 @@ return response()->json($user, 201);
             $validated['password'] = Hash::make($validated['password']);
         }
 
-        $user->update($validated);
-     return   response()->json($user);
+        // Update role if provided
+        if (isset($validated['role'])) {
+            $user->syncRoles([$validated['role']]);
+            unset($validated['role']); // Remove from validated data as it's handled by Spatie
+        }
 
+        $user->update($validated);
+
+        return response()->json([
+            'message' => 'User updated successfully',
+            'data' => $user->fresh()
+        ]);
     }
 
     /**
-     * حذف مستخدم
+     * Remove the specified resource from storage.
      */
-    public function delete(Request $request, $id)
+    public function destroy($id)
     {
         $user = User::findOrFail($id);
         $user->delete();
-return response()->json(null, 204);
-
+        return response()->json(null, 204);
     }
 
     /**
-     * تبديل حالة المستخدم
+     * Toggle User Status
      */
-    public function toggleStatus(Request $request, $id)
+    public function toggleStatus($id)
     {
         $user = User::findOrFail($id);
-       $user->is_active = !$user->is_active;
+        $user->is_active = !$user->is_active;
         $user->save();
 
-        $message = $user->is_active ? 'تم تفعيل المستخدم بنجاح' : 'تم تعطيل المستخدم بنجاح';
-
-
-
-      return response()->json(['message' => $message, 'is_active' => $user->is_active]);
-
+        return response()->json([
+            'message' => $user->is_active ? 'User Activated' : 'User Deactivated', 
+            'is_active' => $user->is_active
+        ]);
     }
 }

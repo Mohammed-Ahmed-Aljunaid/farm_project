@@ -13,18 +13,28 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name'); 
-            $table->string('email')->unique(); 
-            $table->timestamp('email_verified_at')->nullable(); 
+            $table->string('name');
+            $table->string('email')->unique();
+            $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->string('role')->default('user'); // admin, farmer, consultant, user
+            $table->boolean('is_active')->default(true);
             $table->string('phone')->unique();
-            $table->string('city'); 
-            $table->string('address'); 
-            $table->string('national_id')->unique()->nullable(); 
-            $table->boolean('is_active')->default(true)->after('role');
-            $table->string('role')->default('user'); 
-            $table->rememberToken(); 
-            $table->timestamps(); 
+            $table->string('city');
+            $table->string('address');
+            $table->string('national_id')->unique()->nullable();
+            
+            // Farmer/Institution specific fields
+            $table->string('user_type')->nullable(); // individual, institution
+            $table->string('institution_name')->nullable();
+            $table->decimal('latitude', 10, 8)->nullable();
+            $table->decimal('longitude', 11, 8)->nullable();
+            $table->integer('experience_years')->nullable();
+            $table->string('farming_type')->nullable(); // Fields they farm (e.g., vegetables, fruits)
+            $table->text('notes')->nullable();
+            $table->rememberToken();
+            $table->timestamps();
+            
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {

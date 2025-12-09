@@ -155,16 +155,21 @@ export default {
     const loadUser = async () => {
       if (isEditMode.value) {
         try {
-          const user = await userStore.getUser(route.params.id);
+          loading.value = true;
+          const response = await userStore.fetchUser(route.params.id);
+          const user = response.data || response;
           Object.assign(form, {
             name: user.name,
             email: user.email,
             phone: user.phone || '',
-            role: user.role,
-            is_active: user.is_active
+            role: user.role || user.roles?.[0]?.name || '',
+            is_active: user.is_active ?? true
           });
         } catch (error) {
           console.error('خطأ في تحميل المستخدم:', error);
+          alert('فشل تحميل بيانات المستخدم');
+        } finally {
+          loading.value = false;
         }
       }
     };
@@ -175,16 +180,29 @@ export default {
       errors.value = {};
 
       try {
+        // إعداد البيانات للإرسال
+        const dataToSend = { ...form };
+        
+        // إزالة حقول كلمة المرور إذا كانت فارغة في وضع التعديل
         if (isEditMode.value) {
-          await userStore.updateUser(route.params.id, form);
-        } else {
-          await userStore.createUser(form);
+          delete dataToSend.password;
+          delete dataToSend.password_confirmation;
         }
 
+        let response;
+        if (isEditMode.value) {
+          response = await userStore.updateUser(route.params.id, dataToSend);
+        } else {
+          response = await userStore.createUser(dataToSend);
+        }
+
+        alert(isEditMode.value ? 'تم تحديث المستخدم بنجاح' : 'تم إضافة المستخدم بنجاح');
         router.push('/users');
       } catch (error) {
         if (error.response?.data?.errors) {
           errors.value = error.response.data.errors;
+        } else {
+          alert(error.response?.data?.message || 'حدث خطأ أثناء حفظ المستخدم');
         }
         console.error('خطأ في حفظ المستخدم:', error);
       } finally {

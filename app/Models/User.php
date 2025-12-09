@@ -7,21 +7,35 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use Spatie\Permission\Traits\HasRoles; // For managing roles (Admin, Farmer, etc.)
+use Spatie\MediaLibrary\HasMedia; // Interface for media handling
+use Spatie\MediaLibrary\InteractsWithMedia; // Trait for media handling methods
 
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements MustVerifyEmail, HasMedia
 {
     use HasFactory, Notifiable, HasApiTokens;
+    use HasRoles; // Enable $user->assignRole('admin')
+    use InteractsWithMedia; // Enable $user->addMedia(...) for avatar/profile pics
 
     protected $fillable = [
         'name',
         'email',
         'password',
+        'role',
+        'is_active',
         'phone',
         'city',
         'address',
         'national_id',
-        'role',
-       'is_active',
+        'user_type',
+        'institution_name',
+        'latitude',
+        'longitude',
+        'experience_years',
+        'farming_type',
+        'notes',
+        'governorate',
+        'region',
     ];
 
     protected $hidden = [
@@ -35,42 +49,53 @@ class User extends Authenticatable implements MustVerifyEmail
         'is_active' => 'boolean',
     ];
 
-    // العلاقات
-    public function farmer()
+    // Relationships
+    
+    public function products()
     {
-        return $this->hasOne(Farmer::class);
+        return $this->hasMany(Product::class, 'seller_id');
     }
-
-    public function consultantReports()
+    
+    public function orders() // Orders I bought
     {
-        return $this->hasMany(ConsultantReport::class, 'consultant_id');
+        return $this->hasMany(Order::class, 'buyer_id');
     }
-
-    public function createdFarms()
+    
+    public function bids()
     {
-        return $this->hasMany(Farm::class, 'created_by');
+        return $this->hasMany(Bid::class);
     }
-
-    public function createdHarvests()
+    
+    public function notifications()
     {
-        return $this->hasMany(Harvest::class, 'created_by');
+        return $this->hasMany(Notification::class);
     }
-
-    public function createdEvalRequests()
+    
+    public function consultationRequests() // As a farmer
     {
-        return $this->hasMany(EvalRequest::class, 'created_by');
+        return $this->hasMany(ConsultationRequest::class, 'farmer_id');
+    }
+    
+    public function assignedConsultations() // As a consultant
+    {
+        return $this->hasMany(ConsultationRequest::class, 'consultant_id');
+    }
+    
+    public function logisticsRequests()
+    {
+        return $this->hasMany(LogisticsRequest::class, 'buyer_id');
     }
 
     // Accessors
     public function getRoleLabelAttribute()
     {
-        $roles = [
+        return match($this->role) {
             'admin' => 'مدير النظام',
+            'farmer' => 'مزارع / بائع',
             'consultant' => 'استشاري',
-            'farmer' => 'مزارع',
-            'user' => 'مستخدم',
-        ];
-        return $roles[$this->role] ?? $this->role;
+            'user' => 'مشتري',
+            default => 'مستخدم'
+        };
     }
 
     public function getIsActiveLabelAttribute()

@@ -273,37 +273,49 @@ export default {
 
     // تحميل البيانات المطلوبة
     const loadData = async () => {
-      try {
-        // تحميل طلبات التقييم المتاحة
-        await evalRequestsStore.fetchEvalRequests();
-        evalRequests.value = evalRequestsStore.evalRequests.filter(req =>
-          req.status === 'approved' || req.status === 'in_progress'
-        );
+  try {
+    // تحميل طلبات التقييم المتاحة
+    await evalRequestsStore.fetchEvalRequests();
 
-        // تحميل بيانات التقرير للتعديل
-        if (isEditMode.value) {
-          const report = await reportsStore.getReport(route.params.id);
-          Object.assign(form, {
-            eval_request_id: report.eval_request_id,
-            title: report.title,
-            summary: report.summary,
-            findings: report.findings,
-            recommendations: report.recommendations,
-            additional_notes: report.additional_notes || '',
-            overall_assessment: report.overall_assessment,
-            priority_level: report.priority_level,
-            estimated_cost: report.estimated_cost || '',
-            implementation_timeline: report.implementation_timeline || '',
-            report_date: report.report_date,
-            requires_followup: report.requires_followup || false,
-            followup_date: report.followup_date || ''
-          });
-        }
-      } catch (error) {
-        console.error('خطأ في تحميل البيانات:', error);
-      }
-    };
+    // التحقق من هيكلة evalRequests وضمان أننا نتعامل مع مصفوفة
+    let requests = evalRequestsStore.evalRequests;
+    // إذا كان كائنًا يحتوي على data كمصفوفة
+    if (requests && requests.data && Array.isArray(requests.data)) {
+      requests = requests.data;
+    } else if (!Array.isArray(requests)) {
+      // إذا لم يكن مصفوفة ولا كائنًا به data، نستخدم مصفوفة فارغة
+      console.error('evalRequests is not an array:', requests);
+      requests = [];
+    }
 
+    // الآن requests إما مصفوفة أو مصفوفة فارغة
+    evalRequests.value = requests.filter(req =>
+      req.status === 'approved' || req.status === 'in_progress'
+    );
+
+    // تحميل بيانات التقرير للتعديل
+    if (isEditMode.value) {
+      const report = await reportsStore.getReport(route.params.id);
+      Object.assign(form, {
+        eval_request_id: report.eval_request_id,
+        title: report.title,
+        summary: report.summary,
+        findings: report.findings,
+        recommendations: report.recommendations,
+        additional_notes: report.additional_notes || '',
+        overall_assessment: report.overall_assessment,
+        priority_level: report.priority_level,
+        estimated_cost: report.estimated_cost || '',
+        implementation_timeline: report.implementation_timeline || '',
+        report_date: report.report_date,
+        requires_followup: report.requires_followup || false,
+        followup_date: report.followup_date || ''
+      });
+    }
+  } catch (error) {
+    console.error('خطأ في تحميل البيانات:', error);
+  }
+};
     // إرسال النموذج
     const submitForm = async () => {
       loading.value = true;

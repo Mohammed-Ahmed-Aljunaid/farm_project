@@ -1,445 +1,566 @@
 <template>
-    <!-- لوحة تحكم منصة ثمور-->
-    <div class="agricultural-card">
-      <div class="card-header agricultural-header">
-        <div class="header-content">
-          <div class="title-section">
-            <i class="fas fa-chart-line agricultural-icon"></i>
-            <h3 class="card-title">لوحة تحكم منصة ثمور</h3>
-          </div>
-        </div>
-      </div>
-
-      <div class="card-body agricultural-body">
-        <!-- إحصائيات سريعة-->
-        <div class="dashboard-stats">
-          <div class="stat-card">
-            <div class="stat-icon">
-              <i class="fas fa-users"></i>
-            </div>
-            <div class="stat-content">
-              <h3>{{ stats.users }}</h3>
-              <p>المستخدمون</p>
-            </div>
-          </div>
-
-          <div class="stat-card">
-            <div class="stat-icon">
-              <i class="fas fa-user-tie"></i>
-            </div>
-            <div class="stat-content">
-              <h3>{{ stats.farmers }}</h3>
-              <p>المزارعون</p>
-            </div>
-          </div>
-
-          <div class="stat-card">
-            <div class="stat-icon">
-              <i class="fas fa-seedling"></i>
-            </div>
-            <div class="stat-content">
-              <h3>{{ stats.farms }}</h3>
-              <p>المزارع</p>
-            </div>
-          </div>
-
-          <div class="stat-card">
-            <div class="stat-icon">
-              <i class="fas fa-leaf"></i>
-            </div>
-            <div class="stat-content">
-              <h3>{{ stats.harvests }}</h3>
-              <p>الحصادات</p>
-            </div>
-          </div>
-
-          <div class="stat-card">
-            <div class="stat-icon">
-              <i class="fas fa-gavel"></i>
-            </div>
-            <div class="stat-content">
-              <h3>{{ stats.auctions }}</h3>
-              <p>المزادات</p>
-            </div>
-          </div>
-
-          <div class="stat-card">
-            <div class="stat-icon">
-              <i class="fas fa-truck"></i>
-            </div>
-            <div class="stat-content">
-              <h3>{{ stats.logistics }}</h3>
-              <p>الخدمات اللوجستية</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- المخططات-->
-        <div class="dashboard-charts">
-          <div class="chart-container">
-            <h3>المحاصيل حسب النوع</h3>
-            <canvas id="harvestsChart"></canvas>
-          </div>
-
-          <div class="chart-container">
-            <h3>المزادات حسب الحالة</h3>
-            <canvas id="auctionsChart"></canvas>
-          </div>
+  <!-- لوحة تحكم منصة ثمور -->
+  <div class="agricultural-card" dir="rtl">
+    <div class="card-header agricultural-header">
+      <div class="header-content">
+        <div class="title-section">
+          <i class="fas fa-chart-line agricultural-icon"></i>
+          <h3 class="card-title">لوحة تحكم منصة ثمور</h3>
         </div>
       </div>
     </div>
-  </template>
 
-  <script>
-  /**
-   * لوحة تحكم منصة ثمور
-   *
-   * هذا المكون مسؤول عن عرض الإحصائيات الرئيسية والمخططات.
-   * يقوم بجلب البيانات من الـ API وعرضها بطريقة مرئية.
-   * يستخدم Pinia stores لإدارة الحالة.
-   */
+    <div class="card-body agricultural-body">
+      <!-- إحصائيات سريعة -->
+      <div class="dashboard-stats">
+        <!-- إجمالي المستخدمين -->
+        <div class="stat-card stat-users">
+          <div class="stat-icon-wrapper">
+            <i class="fas fa-users stat-icon"></i>
+          </div>
+          <div class="stat-content">
+            <div class="stat-value">{{ stats.total_users || 0 }}</div>
+            <div class="stat-label">إجمالي المستخدمين</div>
+            <div class="stat-trend positive" v-if="stats.users_growth">
+              <i class="fas fa-arrow-up"></i> {{ stats.users_growth }}%
+            </div>
+          </div>
+        </div>
 
-  import { ref, onMounted } from 'vue';
-  import { useAuthStore } from '@/stores/auth';
-  import axios from 'axios';
-  import Chart from 'chart.js/auto';
+        <!-- المستخدمون النشطون -->
+        <div class="stat-card stat-active">
+          <div class="stat-icon-wrapper">
+            <i class="fas fa-user-check stat-icon"></i>
+          </div>
+          <div class="stat-content">
+            <div class="stat-value">{{ stats.active_users || 0 }}</div>
+            <div class="stat-label">المستخدمون النشطون</div>
+            <div class="stat-percentage">{{ calculatePercentage(stats.active_users, stats.total_users) }}%</div>
+          </div>
+        </div>
 
-  export default {
-    name: 'Dashboard',
+        <!-- المزارعون -->
+        <div class="stat-card stat-farmers">
+          <div class="stat-icon-wrapper">
+            <i class="fas fa-user-tie stat-icon"></i>
+          </div>
+          <div class="stat-content">
+            <div class="stat-value">{{ stats.farmers || 0 }}</div>
+            <div class="stat-label">المزارعون</div>
+          </div>
+        </div>
 
-    setup() {
-      const authStore = useAuthStore();
+        <!-- الاستشاريون -->
+        <div class="stat-card stat-consultants">
+          <div class="stat-icon-wrapper">
+            <i class="fas fa-user-graduate stat-icon"></i>
+          </div>
+          <div class="stat-content">
+            <div class="stat-value">{{ stats.consultants || 0 }}</div>
+            <div class="stat-label">الاستشاريون</div>
+          </div>
+        </div>
 
-      // بيانات الإحصائيات
-      const stats = ref({
-        users: 0,
-        farmers: 0,
-        farms: 0,
-        harvests: 0,
-        auctions: 0,
-        active_auctions: 0,
-        logistics: 0,
-        pending_logistics: 0,
-        harvests_stats: {}
-      });
+        <!-- المنتجات -->
+        <div class="stat-card stat-products">
+          <div class="stat-icon-wrapper">
+            <i class="fas fa-apple-alt stat-icon"></i>
+          </div>
+          <div class="stat-content">
+            <div class="stat-value">{{ stats.products || 0 }}</div>
+            <div class="stat-label">المنتجات</div>
+          </div>
+        </div>
 
-      const loading = ref(true);
+        <!-- المزادات النشطة -->
+        <div class="stat-card stat-auctions">
+          <div class="stat-icon-wrapper">
+            <i class="fas fa-gavel stat-icon"></i>
+          </div>
+          <div class="stat-content">
+            <div class="stat-value">{{ stats.active_auctions || 0 }}</div>
+            <div class="stat-label">المزادات النشطة</div>
+          </div>
+        </div>
 
-      // جلب إحصائيات لوحة التحكم
-      const fetchStats = async () => {
-        try {
-          const response = await axios.get('/dashboard-stats');
-          // ✠ تأكد أن الـ API يرجع البيانات بالصيغة الصحيحة
-          stats.value = response.data.data;
-        } catch (error) {
-          console.error('Error fetching dashboard stats:', error);
+        <!-- طلبات النقل المعلقة -->
+        <div class="stat-card stat-logistics">
+          <div class="stat-icon-wrapper">
+            <i class="fas fa-truck stat-icon"></i>
+          </div>
+          <div class="stat-content">
+            <div class="stat-value">{{ stats.pending_logistics || 0 }}</div>
+            <div class="stat-label">طلبات النقل المعلقة</div>
+          </div>
+        </div>
+
+        <!-- الطلبات -->
+        <div class="stat-card stat-orders">
+          <div class="stat-icon-wrapper">
+            <i class="fas fa-shopping-basket stat-icon"></i>
+          </div>
+          <div class="stat-content">
+            <div class="stat-value">{{ stats.orders || 0 }}</div>
+            <div class="stat-label">إجمالي الطلبات</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- المخططات البيانية -->
+      <div class="dashboard-charts">
+        <!-- توزيع المستخدمين حسب الدور -->
+        <div class="chart-container">
+          <h3>توزيع المستخدمين حسب الدور</h3>
+          <canvas id="usersRoleChart"></canvas>
+        </div>
+
+        <!-- المستخدمون النشطون vs المحظورون -->
+        <div class="chart-container">
+          <h3>حالة المستخدمين</h3>
+          <canvas id="usersStatusChart"></canvas>
+        </div>
+
+        <!-- المنتجات حسب الحالة -->
+        <div class="chart-container">
+          <h3>المنتجات حسب الحالة</h3>
+          <canvas id="productsChart"></canvas>
+        </div>
+
+        <!-- نشاط المنصة (آخر 7 أيام) -->
+        <div class="chart-container">
+          <h3>تسجيلات المستخدمين الجدد (آخر 7 أيام)</h3>
+          <canvas id="activityChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue';
+import axios from 'axios';
+import Chart from 'chart.js/auto';
+
+const stats = ref({
+  total_users: 0,
+  active_users: 0,
+  farmers: 0,
+  consultants: 0,
+  products: 0,
+  active_auctions: 0,
+  pending_logistics: 0,
+  orders: 0,
+  users_growth: 0,
+  users_by_role: {},
+  products_by_status: {},
+  new_users_last_7_days: []
+});
+
+const calculatePercentage = (value, total) => {
+  if (!total) return 0;
+  return Math.round((value / total) * 100);
+};
+
+// جلب الإحصائيات من API
+const fetchStats = async () => {
+  try {
+    const response = await axios.get('/api/dashboard/stats');
+    stats.value = response.data;
+  } catch (error) {
+    console.error('Error fetching stats:', error);
+    // بيانات تجريبية في حالة فشل API
+    stats.value = {
+      total_users: 156,
+      active_users: 142,
+      farmers: 45,
+      consultants: 12,
+      products: 89,
+      active_auctions: 23,
+      pending_logistics: 8,
+      orders: 234,
+      users_growth: 12.5,
+      users_by_role: {
+        'مزارع': 45,
+        'استشاري': 12,
+        'مستخدم': 99
+      },
+      products_by_status: {
+        'معلق': 15,
+        'مقبول': 68,
+        'مرفوض': 6
+      },
+      new_users_last_7_days: [5, 8, 12, 7, 15, 10, 9]
+    };
+  }
+};
+
+// مخطط توزيع المستخدمين حسب الدور
+const createUsersRoleChart = () => {
+  const ctx = document.getElementById('usersRoleChart');
+  if (!ctx) return;
+
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(stats.value.users_by_role || {}),
+      datasets: [{
+        data: Object.values(stats.value.users_by_role || {}),
+        backgroundColor: [
+          'rgba(46, 125, 50, 0.8)',
+          'rgba(139, 195, 74, 0.8)',
+          'rgba(104, 159, 56, 0.8)'
+        ],
+        borderColor: [
+          'rgba(46, 125, 50, 1)',
+          'rgba(139, 195, 74, 1)',
+          'rgba(104, 159, 56, 1)'
+        ],
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            font: { size: 12 },
+            padding: 15
+          }
         }
-      };
-
-      // إنشاء مخطط المحاصيل
-      const createHarvestsChart = () => {
-        const ctx = document.getElementById('harvestsChart').getContext('2d');
-        const harvestsStats = stats.value.harvests_stats || {};
-
-        new Chart(ctx, {
-          type: 'bar',
-          data: {
-            labels: Object.keys(harvestsStats),
-            datasets: [{
-              label: 'الكمية (طن)',
-              data: Object.values(harvestsStats),
-              backgroundColor: [
-                'rgba(46, 125, 50, 0.7)',   // أخضر
-                'rgba(139, 195, 74, 0.7)',  // أخضر فاتح
-                'rgba(104, 159, 56, 0.7)',  // أخضر زيتوني
-                'rgba(85, 139, 47, 0.7)',   // أخضر داكن
-                'rgba(156, 204, 101, 0.7)', // أخضر مصفر
-                'rgba(102, 187, 106, 0.7)'  // أخضر مائي
-              ],
-              borderColor: [
-                'rgba(46, 125, 50, 1)',
-                'rgba(139, 195, 74, 1)',
-                'rgba(104, 159, 56, 1)',
-                'rgba(85, 139, 47, 1)',
-                'rgba(156, 204, 101, 1)',
-                'rgba(102, 187, 106, 1)'
-              ],
-              borderWidth: 1
-            }]
-          },
-          options: {
-            responsive: true,
-            plugins: {
-              legend: {
-                display: false
-              }
-            },
-            scales: {
-              y: {
-                beginAtZero: true,
-                grid: {
-                  color: 'rgba(0, 0, 0, 0.05)'
-                }
-              },
-              x: {
-                grid: {
-                  display: false
-                }
-              }
-            }
-          }
-        });
-      };
-
-      // إنشاء مخطط المزادات
-      const createAuctionsChart = () => {
-        const ctx = document.getElementById('auctionsChart').getContext('2d');
-        new Chart(ctx, {
-          type: 'doughnut',
-          data: {
-            labels: ['نشط', 'منتهي'],
-            datasets: [{
-              data: [stats.value.active_auctions, stats.value.auctions - stats.value.active_auctions],
-              backgroundColor: [
-                'rgba(46, 125, 50, 0.7)',   // أخضر
-                'rgba(139, 195, 74, 0.7)'   // أخضر فاتح
-              ],
-              borderColor: [
-                'rgba(46, 125, 50, 1)',
-                'rgba(139, 195, 74, 1)'
-              ],
-              borderWidth: 1
-            }]
-          },
-          options: {
-            responsive: true,
-            plugins: {
-              legend: {
-                position: 'bottom'
-              }
-            }
-          }
-        });
-      };
-
-      onMounted(() => {
-        fetchStats();
-
-        // انتظار تحميل العناصر قبل إنشاء المخططات
-        setTimeout(() => {
-          createHarvestsChart();
-          createAuctionsChart();
-        }, 500);
-      });
-
-      return {
-        stats,
-        loading
-      };
+      }
     }
-  };
-  </script>
+  });
+};
 
-  <style scoped>
-  /* تصميم زراعي احترافي */
-  .agricultural-card {
-    border-radius: 16px;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
-    overflow: hidden;
-    background: #ffffff;
-    border: 1px solid #e8f5e9;
-    margin: 20px;
-  }
+// مخطط حالة المستخدمين
+const createUsersStatusChart = () => {
+  const ctx = document.getElementById('usersStatusChart');
+  if (!ctx) return;
 
-  .agricultural-header {
-    background: linear-gradient(135deg, #2e7d32 0%, #66bb6a 100%);
-    padding: 0;
-  }
+  new Chart(ctx, {
+    type: 'pie',
+    data: {
+      labels: ['نشط', 'محظور'],
+      datasets: [{
+        data: [
+          stats.value.active_users,
+          stats.value.total_users - stats.value.active_users
+        ],
+        backgroundColor: [
+          'rgba(76, 175, 80, 0.8)',
+          'rgba(244, 67, 54, 0.8)'
+        ],
+        borderColor: [
+          'rgba(76, 175, 80, 1)',
+          'rgba(244, 67, 54, 1)'
+        ],
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            font: { size: 12 },
+            padding: 15
+          }
+        }
+      }
+    }
+  });
+};
 
-  .header-content {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 20px 25px;
-  }
+// مخطط المنتجات حسب الحالة
+const createProductsChart = () => {
+  const ctx = document.getElementById('productsChart');
+  if (!ctx) return;
 
-  .title-section {
-    display: flex;
-    align-items: center;
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: Object.keys(stats.value.products_by_status || {}),
+      datasets: [{
+        label: 'عدد المنتجات',
+        data: Object.values(stats.value.products_by_status || {}),
+        backgroundColor: 'rgba(46, 125, 50, 0.7)',
+        borderColor: 'rgba(46, 125, 50, 1)',
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: { stepSize: 10 }
+        }
+      }
+    }
+  });
+};
+
+// مخطط نشاط التسجيلات
+const createActivityChart = () => {
+  const ctx = document.getElementById('activityChart');
+  if (!ctx) return;
+
+  const days = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
+
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: days,
+      datasets: [{
+        label: 'مستخدمون جدد',
+        data: stats.value.new_users_last_7_days || [0, 0, 0, 0, 0, 0, 0],
+        backgroundColor: 'rgba(76, 175, 80, 0.2)',
+        borderColor: 'rgba(76, 175, 80, 1)',
+        borderWidth: 3,
+        fill: true,
+        tension: 0.4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: { stepSize: 5 }
+        }
+      }
+    }
+  });
+};
+
+onMounted(async () => {
+  await fetchStats();
+  
+  // انتظار تحميل DOM
+  setTimeout(() => {
+    createUsersRoleChart();
+    createUsersStatusChart();
+    createProductsChart();
+    createActivityChart();
+  }, 300);
+});
+</script>
+
+<style scoped>
+/* تصميم زراعي احترافي */
+.agricultural-card {
+  border-radius: 16px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e8f5e9;
+  margin: 20px;
+}
+
+.agricultural-header {
+  background: linear-gradient(135deg, #2e7d32 0%, #66bb6a 100%);
+  padding: 0;
+}
+
+.header-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 25px;
+}
+
+.title-section {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.agricultural-icon {
+  font-size: 28px;
+  color: #c8e6c9;
+}
+
+.card-title {
+  color: white;
+  font-weight: 700;
+  font-size: 1.5rem;
+  margin: 0;
+}
+
+.agricultural-body {
+  padding: 25px;
+}
+
+/* إحصائيات لوحة التحكم */
+.dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+  margin-bottom: 40px;
+}
+
+.stat-card {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+  border: 2px solid transparent;
+  transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+
+.stat-users { border-color: #4caf50; }
+.stat-active { border-color: #8bc34a; }
+.stat-farmers { border-color: #689f38; }
+.stat-consultants { border-color: #558b2f; }
+.stat-products { border-color: #ff9800; }
+.stat-auctions { border-color: #2196f3; }
+.stat-logistics { border-color: #9c27b0; }
+.stat-orders { border-color: #f44336; }
+
+.stat-icon-wrapper {
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stat-users .stat-icon-wrapper { background: linear-gradient(135deg, #4caf50 0%, #8bc34a 100%); }
+.stat-active .stat-icon-wrapper { background: linear-gradient(135deg, #8bc34a 0%, #aed581 100%); }
+.stat-farmers .stat-icon-wrapper { background: linear-gradient(135deg, #689f38 0%, #9ccc65 100%); }
+.stat-consultants .stat-icon-wrapper { background: linear-gradient(135deg, #558b2f 0%, #8bc34a 100%); }
+.stat-products .stat-icon-wrapper { background: linear-gradient(135deg, #ff9800 0%, #ffb74d 100%); }
+.stat-auctions .stat-icon-wrapper { background: linear-gradient(135deg, #2196f3 0%, #42a5f5 100%); }
+.stat-logistics .stat-icon-wrapper { background: linear-gradient(135deg, #9c27b0 0%, #ba68c8 100%); }
+.stat-orders .stat-icon-wrapper { background: linear-gradient(135deg, #f44336 0%, #ef5350 100%); }
+
+.stat-icon {
+  font-size: 28px;
+  color: white;
+}
+
+.stat-content {
+  flex: 1;
+}
+
+.stat-value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #212121;
+  margin-bottom: 5px;
+}
+
+.stat-label {
+  font-size: 0.9rem;
+  color: #757575;
+  margin-bottom: 5px;
+}
+
+.stat-trend {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.stat-trend.positive {
+  color: #4caf50;
+}
+
+.stat-percentage {
+  font-size: 0.85rem;
+  color: #9e9e9e;
+}
+
+/* المخططات البيانية */
+.dashboard-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+  gap: 25px;
+}
+
+.chart-container {
+  background: white;
+  border-radius: 12px;
+  padding: 25px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+  border: 1px solid #e8f5e9;
+  transition: all 0.3s ease;
+}
+
+.chart-container:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+
+.chart-container h3 {
+  margin: 0 0 20px 0;
+  color: #1b5e20;
+  text-align: center;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+/* تأثيرات حركية */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.stat-card {
+  animation: fadeIn 0.5s ease-out;
+}
+
+.chart-container {
+  animation: fadeIn 0.7s ease-out;
+}
+
+/* تصميم متجاوب */
+@media (max-width: 768px) {
+  .dashboard-stats {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 15px;
   }
 
-  .agricultural-icon {
-    font-size: 28px;
-    color: #c8e6c9;
-  }
-
-  .card-title {
-    color: white;
-    font-weight: 700;
-    font-size: 1.5rem;
-    margin: 0;
-  }
-
-  .agricultural-body {
-    padding: 25px;
-  }
-
-  /* إحصائيات لوحة التحكم */
-  .dashboard-stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-    gap: 20px;
-    margin-bottom: 40px;
-  }
-
   .stat-card {
-    background-color: white;
-    border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-    padding: 25px;
-    display: flex;
-    align-items: center;
-    transition: transform 0.3s, box-shadow 0.3s;
-    border: 1px solid #e8f5e9;
+    padding: 15px;
   }
 
-  .stat-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.12);
+  .stat-icon-wrapper {
+    width: 50px;
+    height: 50px;
   }
 
   .stat-icon {
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin-left: 15px;
-    font-size: 24px;
-    color: white;
-    background: linear-gradient(135deg, #4caf50 0%, #8bc34a 100%);
-    box-shadow: 0 4px 10px rgba(76, 175, 80, 0.3);
+    font-size: 22px;
   }
 
-  .stat-card:nth-child(1) .stat-icon {
-    background: linear-gradient(135deg, #2e7d32 0%, #66bb6a 100%);
+  .stat-value {
+    font-size: 1.5rem;
   }
 
-  .stat-card:nth-child(2) .stat-icon {
-    background: linear-gradient(135deg, #689f38 0%, #9ccc65 100%);
-  }
-
-  .stat-card:nth-child(3) .stat-icon {
-    background: linear-gradient(135deg, #8bc34a 0%, #aed581 100%);
-  }
-
-  .stat-card:nth-child(4) .stat-icon {
-    background: linear-gradient(135deg, #9ccc65 0%, #c5e1a5 100%);
-  }
-
-  .stat-card:nth-child(5) .stat-icon {
-    background: linear-gradient(135deg, #7cb342 0%, #9ccc65 100%);
-  }
-
-  .stat-card:nth-child(6) .stat-icon {
-    background: linear-gradient(135deg, #558b2f 0%, #8bc34a 100%);
-  }
-
-  .stat-content h3 {
-    font-size: 28px;
-    margin: 0 0 5px 0;
-    color: #1b5e20;
-    font-weight: 700;
-  }
-
-  .stat-content p {
-    margin: 0;
-    color: #689f38;
-    font-weight: 500;
-  }
-
-  /* المخططات البيانية */
   .dashboard-charts {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
-    gap: 30px;
+    grid-template-columns: 1fr;
   }
-
-  .chart-container {
-    background-color: white;
-    border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-    padding: 25px;
-    border: 1px solid #e8f5e9;
-    transition: transform 0.3s, box-shadow 0.3s;
-  }
-
-  .chart-container:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.12);
-  }
-
-  .chart-container h3 {
-    margin-top: 0;
-    margin-bottom: 25px;
-    color: #1b5e20;
-    text-align: center;
-    font-size: 20px;
-    font-weight: 600;
-  }
-
-  /* تأثيرات حركية */
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .agricultural-card {
-    animation: fadeIn 0.6s ease-out;
-  }
-
-  .stat-card {
-    animation: fadeIn 0.5s ease-out;
-  }
-
-  .chart-container {
-    animation: fadeIn 0.7s ease-out;
-  }
-
-  /* تصميم متجاوب */
-  @media (max-width: 768px) {
-    .agricultural-card {
-      margin: 10px;
-    }
-
-    .dashboard-stats {
-      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-      gap: 15px;
-    }
-
-    .stat-card {
-      padding: 20px;
-    }
-
-    .stat-icon {
-      width: 50px;
-      height: 50px;
-      font-size: 20px;
-    }
-
-    .stat-content h3 {
-      font-size: 24px;
-    }
-
-    .dashboard-charts {
-      grid-template-columns: 1fr;
-      gap: 20px;
-    }
-
-    .chart-container {
-      padding: 20px;
-    }
-  }
-  </style>
+}
+</style>

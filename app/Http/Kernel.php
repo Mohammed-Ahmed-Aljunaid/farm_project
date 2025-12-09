@@ -53,14 +53,13 @@ class Kernel extends HttpKernel
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
 
         // Middleware مخصصة للمشروع
+        // Middleware مخصصة للمشروع
         'is.active' => \App\Http\Middleware\IsActiveMiddleware::class,
-        'admin' => \App\Http\Middleware\AdminMiddleware::class,
-        'consultant' => \App\Http\Middleware\ConsultantMiddleware::class,
-        'farmer' => \App\Http\Middleware\FarmerMiddleware::class,
-        'user' => \App\Http\Middleware\UserMiddleware::class,
-        'role' => \App\Http\Middleware\RoleMiddleware::class,
-        'owner' => \App\Http\Middleware\OwnerMiddleware::class,
-        'consultant.owner' => \App\Http\Middleware\ConsultantOwnerMiddleware::class,
+        
+        // Spatie Permission Middleware
+        'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
+        'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
+        'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
     ];
 
     /**

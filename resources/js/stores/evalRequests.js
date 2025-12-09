@@ -20,7 +20,7 @@ export const useEvalRequestsStore = defineStore('evalRequests', {
       this.error = null;
 
       try {
-        const response = await axios.get('/api/eval-requests', { params });
+        const response = await axios.get('/api/consultation-requests', { params });
         this.evalRequests = response.data;
         return response.data;
       } catch (error) {
@@ -36,7 +36,7 @@ export const useEvalRequestsStore = defineStore('evalRequests', {
       this.error = null;
 
       try {
-        const response = await axios.get(`/api/eval-requests/${id}`);
+        const response = await axios.get(`/api/consultation-requests/${id}`);
         return response.data;
       } catch (error) {
         this.error = error.response?.data?.message || 'Failed to fetch evaluation request';
@@ -51,7 +51,7 @@ export const useEvalRequestsStore = defineStore('evalRequests', {
       this.error = null;
 
       try {
-        const response = await axios.post('/api/eval-requests', evalRequestData);
+        const response = await axios.post('/api/consultation-requests', evalRequestData);
         this.evalRequests.push(response.data);
         return response.data;
       } catch (error) {
@@ -67,7 +67,7 @@ export const useEvalRequestsStore = defineStore('evalRequests', {
       this.error = null;
 
       try {
-        const response = await axios.put(`/api/eval-requests/${id}`, evalRequestData);
+        const response = await axios.put(`/api/consultation-requests/${id}`, evalRequestData);
         const index = this.evalRequests.findIndex(item => item.id === id);
         if (index !== -1) {
           this.evalRequests[index] = response.data;
@@ -86,7 +86,7 @@ export const useEvalRequestsStore = defineStore('evalRequests', {
       this.error = null;
 
       try {
-        await axios.delete(`/api/eval-requests/${id}`);
+        await axios.delete(`/api/consultation-requests/${id}`);
         this.evalRequests = this.evalRequests.filter(item => item.id !== id);
         return true;
       } catch (error) {
@@ -97,39 +97,93 @@ export const useEvalRequestsStore = defineStore('evalRequests', {
       }
     },
 
-    async updateEvalRequestStatus(id, statusData) {
+    // الدوال الجديدة
+
+    // جلب استشاراتي (للمزارع)
+    async fetchMyConsultations() {
       this.loading = true;
       this.error = null;
-
       try {
-        const response = await axios.post(`/api/eval-requests/${id}/update-status`, statusData);
-        const index = this.evalRequests.findIndex(item => item.id === id);
+        const response = await axios.get('/api/my-consultations');
+        this.evalRequests = response.data.data;
+        return response.data;
+      } catch (error) {
+        this.error = error.response?.data?.message || 'Failed to fetch my consultations';
+        throw error;
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    // جلب الاستشارات المكلف بها (للاستشاري)
+    async fetchAssignedToMe() {
+      this.loading = true;
+      this.error = null;
+      try {
+        const response = await axios.get('/api/consultations/assigned');
+        this.evalRequests = response.data.data;
+        return response.data;
+      } catch (error) {
+        this.error = error.response?.data?.message || 'Failed to fetch assigned consultations';
+        throw error;
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    // تقديم تقرير (للاستشاري)
+    async submitReport(id, reportData) {
+      this.loading = true;
+      this.error = null;
+      try {
+        const response = await axios.post(`/api/consultations/${id}/submit-report`, reportData);
+        return response.data;
+      } catch (error) {
+        this.error = error.response?.data?.message || 'Failed to submit report';
+        throw error;
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    // قبول استشارة (للأدمن)
+    async approveConsultation(id) {
+      this.loading = true;
+      this.error = null;
+      try {
+        const response = await axios.post(`/api/consultations/${id}/approve`);
+        // تحديث الحالة
+        const index = this.evalRequests.findIndex(i => i.id === id);
         if (index !== -1) {
-          this.evalRequests[index] = response.data;
+          this.evalRequests[index].status = 'approved';
         }
         return response.data;
       } catch (error) {
-        this.error = error.response?.data?.message || 'Failed to update evaluation request status';
+        this.error = error.response?.data?.message || 'Failed to approve consultation';
         throw error;
       } finally {
         this.loading = false;
       }
     },
 
-    async fetchFarmEvalRequests(farmId, params = {}) {
+    // رفض استشارة (للأدمن)
+    async rejectConsultation(id, reason) {
       this.loading = true;
       this.error = null;
-
       try {
-        const response = await axios.get(`/api/farms/${farmId}/eval-requests`, { params });
-        this.evalRequests = response.data;
+        const response = await axios.post(`/api/consultations/${id}/reject`, { reason });
+        // تحديث الحالة
+        const index = this.evalRequests.findIndex(i => i.id === id);
+        if (index !== -1) {
+          this.evalRequests[index].status = 'rejected';
+        }
         return response.data;
       } catch (error) {
-        this.error = error.response?.data?.message || 'Failed to fetch farm evaluation requests';
+        this.error = error.response?.data?.message || 'Failed to reject consultation';
         throw error;
       } finally {
         this.loading = false;
       }
-    },
+    }
   }
 });

@@ -32,7 +32,7 @@ export const useFarmersStore = defineStore('farmers', {
     },
 
     async fetchFarmer(id) {
-      this.loading = true;
+      this.loading = true;  
       this.error = null;
 
       try {

@@ -178,7 +178,6 @@
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useEvalRequestsStore } from '@/stores/evalRequests';
-import { useFarmsStore } from '@/stores/farms';
 import { useFarmersStore } from '@/stores/farmers';
 
 export default {
@@ -188,7 +187,6 @@ export default {
     const route = useRoute();
     const router = useRouter();
     const evalRequestsStore = useEvalRequestsStore();
-    const farmsStore = useFarmsStore();
     const farmersStore = useFarmersStore();
 
     const loading = ref(false);

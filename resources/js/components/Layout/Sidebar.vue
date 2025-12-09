@@ -355,24 +355,8 @@ export default {
               <span>المستخدمون</span>
             </router-link>
           </li>
-          <li class="nav-item">
-            <router-link to="/farmers" class="nav-link">
-              <i class="fas fa-user-tie"></i>
-              <span>المزارعون</span>
-            </router-link>
-          </li>
-          <li class="nav-item">
-            <router-link to="/farms" class="nav-link">
-              <i class="fas fa-seedling"></i>
-              <span>المزارع</span>
-            </router-link>
-          </li>
-          <li class="nav-item">
-            <router-link to="/harvests" class="nav-link">
-              <i class="fas fa-leaf"></i>
-              <span>الحصادات</span>
-            </router-link>
-          </li>
+     
+    
           <li class="nav-item">
             <router-link to="/eval-requests" class="nav-link">
               <i class="fas fa-clipboard-check"></i>
@@ -385,12 +369,7 @@ export default {
               <span>التقارير</span>
             </router-link>
         </li>
-          <li class="nav-item" v-if="userRole === 'consultant' || userRole === 'admin'">
-            <router-link to="/" class="nav-link">
-              <i class="fas fa-file-alt"></i>
-              <span>اللي يفهموا</span>
-            </router-link>
-          </li>
+         
           <li class="nav-item">
             <router-view>
                 <router-link to="/auctions" class="nav-link">
@@ -404,6 +383,30 @@ export default {
             <router-link to="/logistics" class="nav-link">
               <i class="fas fa-truck"></i>
               <span>الخدمات اللوجستية</span>
+            </router-link>
+          </li>
+
+          <!-- إدارة المنتجات (للمديرين فقط) -->
+          <li class="nav-item" v-if="userRole === 'admin'">
+            <router-link to="/admin/products" class="nav-link">
+              <i class="fas fa-apple-alt"></i>
+              <span>إدارة المنتجات</span>
+            </router-link>
+          </li>
+
+          <!-- سجل الطلبات (للمديرين فقط) -->
+          <li class="nav-item" v-if="userRole === 'admin'">
+            <router-link to="/admin/orders" class="nav-link">
+              <i class="fas fa-shopping-basket"></i>
+              <span>سجل الطلبات</span>
+            </router-link>
+          </li>
+
+          <!-- طلبات النقل (للمديرين فقط) -->
+          <li class="nav-item" v-if="userRole === 'admin'">
+            <router-link to="/admin/logistics" class="nav-link">
+              <i class="fas fa-truck-loading"></i>
+              <span>طلبات النقل</span>
             </router-link>
           </li>
         </ul>
@@ -450,7 +453,7 @@ export default {
     right: 0;
     height: 100vh;
     width: 260px;
-    background-color: #294d34;
+    background: linear-gradient(180deg, #1b5e20 0%, #2e7d32 100%);
     color: #ecf0f1;
     z-index: 1000;
     display: flex;
@@ -497,7 +500,8 @@ export default {
   }
 
   .nav-link.router-link-active {
-    background-color: #3498db;
+    background: linear-gradient(135deg, #4caf50 0%, #66bb6a 100%);
+    box-shadow: 0 2px 8px rgba(76, 175, 80, 0.3);
   }
 
   .nav-link i {

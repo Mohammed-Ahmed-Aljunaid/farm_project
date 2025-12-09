@@ -14,13 +14,12 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // تسجيل middleware المخصص
         $middleware->alias([
+            'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
+            'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
+            'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
+            
+            // Legacy/Custom Middleware (Keep if needed, remove if obsolete)
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
-            'consultant' => \App\Http\Middleware\ConsultantMiddleware::class,
-            'farmer' => \App\Http\Middleware\FarmerMiddleware::class,
-            'user' => \App\Http\Middleware\UserMiddleware::class,
-            'role' => \App\Http\Middleware\RoleMiddleware::class,
-            'owner' => \App\Http\Middleware\OwnerMiddleware::class,
-            'consultant.owner' => \App\Http\Middleware\ConsultantOwnerMiddleware::class,
             'is.active' => \App\Http\Middleware\IsActiveMiddleware::class,
         ]);
     })

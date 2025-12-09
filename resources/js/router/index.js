@@ -1,4 +1,3 @@
-
 /**
  * نظام التوجيه (Routing)
  *
@@ -8,32 +7,39 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
 
-// استيراد المكونات
+// استيراد المكونات - Auth
 import Login from '../components/Auth/Login.vue';
 import Register from '../components/Auth/Register.vue';
 import ForgotPassword from '../components/Auth/ForgotPassword.vue';
 import ResetPassword from '../components/Auth/ResetPassword.vue';
+import UserProfile from '../components/Auth/UserProfile.vue';
+
+// استيراد المكونات - Dashboard & Users
 import Dashboard from '../components/Dashboard/Dashboard.vue';
 import UserList from '../components/Users/UserList.vue';
 import UserDetails from '../components/Users/UserDetails.vue';
 import UserForm from '../components/Users/UserForm.vue';
+
+// استيراد المكونات - Farmers
 import FarmerList from '../components/Farmers/FarmerList.vue';
 import FarmerForm from '../components/Farmers/FarmerForm.vue';
 import FarmerDetails from '../components/Farmers/FarmerDetails.vue';
-import FarmList from '../components/Farms/FarmList.vue';
-import FarmForm from '../components/Farms/FarmForm.vue';
-import HarvestList from '../components/Harvests/HarvestList.vue';
-import HarvestForm from '../components/Harvests/HarvestForm.vue';
-import HarvestDetails from '../components/Harvests/HarvestDetails.vue';
+
+// استيراد المكونات - Eval Requests
 import EvalRequestList from '../components/EvalRequests/EvalRequestList.vue';
 import EvalRequestForm from '../components/EvalRequests/EvalRequestForm.vue';
+
+// استيراد المكونات - Consultant Reports
 import ReportList from '../components/ConsultantReports/ReportList.vue';
 import ReportForm from '../components/ConsultantReports/ReportForm.vue';
+
+// استيراد المكونات - Auctions
 import AuctionList from '../components/Auctions/AuctionList.vue';
 import AuctionForm from '../components/Auctions/AuctionForm.vue';
+
+// استيراد المكونات - Logistics
 import LogisticsList from '../components/Logistics/LogisticsList.vue';
 import LogisticsForm from '../components/Logistics/LogisticsForm.vue';
-import UserProfile from '../components/Auth/UserProfile.vue';
 
 // تعريف المسارات
 const routes = [
@@ -43,12 +49,6 @@ const routes = [
     name: 'login',
     component: Login,
     meta: { guest: true }
-  },
-  {
-    path: '/profile/:id',
-    name: 'UserProfile',
-    component: UserProfile,
-
   },
   {
     path: '/register',
@@ -68,6 +68,13 @@ const routes = [
     component: ResetPassword,
     meta: { guest: true }
   },
+  {
+    path: '/profile/:id',
+    name: 'UserProfile',
+    component: UserProfile,
+    meta: { requiresAuth: true }
+  },
+
   // لوحة التحكم (تتطلب مصادقة)
   {
     path: '/',
@@ -75,6 +82,7 @@ const routes = [
     component: Dashboard,
     meta: { requiresAuth: true }
   },
+
   // مسارات المستخدمين (للمشرفين فقط)
   {
     path: '/users',
@@ -100,6 +108,7 @@ const routes = [
     component: UserDetails,
     meta: { requiresAuth: true, role: 'admin' }
   },
+
   // مسارات المزارعين
   {
     path: '/farmers',
@@ -125,56 +134,9 @@ const routes = [
     component: FarmerDetails,
     meta: { requiresAuth: true }
   },
-  // مسارات المزارع
-  {
-    path: '/farms',
-    name: 'farms.index',
-    component: FarmList,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/farms/create',
-    name: 'farms.create',
-    component: FarmForm,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/farms/:id/edit',
-    name: 'farms.edit',
-    component: FarmForm,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/farms/:id',
-    name: 'farms.show',
-    component: () => import('../components/Farms/FarmDetails.vue'),
-    meta: { requiresAuth: true }
-  },
-  // مسارات الحصادات
-  {
-    path: '/harvests',
-    name: 'harvests.index',
-    component: HarvestList,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/harvests/create',
-    name: 'harvests.create',
-    component: HarvestForm,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/harvests/:id/edit',
-    name: 'harvests.edit',
-    component: HarvestForm,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/harvests/:id',
-    name: 'harvests.show',
-    component: HarvestDetails,
-    meta: { requiresAuth: true }
-  },
+
+
+
   // مسارات طلبات التقييم
   {
     path: '/eval-requests',
@@ -198,8 +160,9 @@ const routes = [
     path: '/eval-requests/:id',
     name: 'eval-requests.show',
     component: () => import('../components/EvalRequests/EvalRequestDetails.vue'),
-  //  meta: { requiresAuth: true }
+    meta: { requiresAuth: true }
   },
+
   // مسارات تقارير الاستشاريين
   {
     path: '/consultant-reports',
@@ -225,6 +188,7 @@ const routes = [
     component: () => import('../components/ConsultantReports/ReportDetails.vue'),
     meta: { requiresAuth: true }
   },
+
   // مسارات المزادات
   {
     path: '/auctions',
@@ -250,6 +214,7 @@ const routes = [
     component: () => import('../components/Auctions/AuctionDetails.vue'),
     meta: { requiresAuth: true }
   },
+
   // مسارات الخدمات اللوجستية
   {
     path: '/logistics',
@@ -275,14 +240,26 @@ const routes = [
     component: () => import('../components/Logistics/LogisticsDetails.vue'),
     meta: { requiresAuth: true }
   },
-  // مسارات أخرى
+
+  // مسارات الإدارة الجديدة (Agricultural Theme) - للمديرين فقط
   {
-    path: '/users/:id',
-    name: 'users.show',
-    component: () => import('../components/Users/UserDetails.vue'),
+    path: '/admin/products',
+    name: 'admin.products',
+    component: () => import('../components/Products/ProductList.vue'),
     meta: { requiresAuth: true, role: 'admin' }
   },
-
+  {
+    path: '/admin/orders',
+    name: 'admin.orders',
+    component: () => import('../components/Orders/OrderList.vue'),
+    meta: { requiresAuth: true, role: 'admin' }
+  },
+  {
+    path: '/admin/logistics',
+    name: 'admin.logistics',
+    component: () => import('../components/LogisticsRequests/LogisticsRequestList.vue'),
+    meta: { requiresAuth: true, role: 'admin' }
+  }
 ];
 
 // إنشاء مثيل Router
@@ -300,16 +277,12 @@ router.beforeEach(async (to, from, next) => {
     try {
       // تحقق مما إذا كان هناك بيانات مستخدم في النافذة (من Laravel)
       if (window.Laravel && window.Laravel.user) {
-        // إذا كان هناك مستخدم مسجل في Laravel، قم بتحديث حالة Pinia
         await authStore.setUser(window.Laravel.user);
       } else {
-        // تحقق من وجود توكن في التخزين المحلي
         const token = localStorage.getItem('token');
         if (token) {
-          // إذا كان هناك توكن، حاول جلب بيانات المستخدم
           await authStore.fetchUser();
         } else {
-          // تعيين الحالة كمهيئة
           authStore.isInitialized = true;
         }
       }
@@ -329,7 +302,7 @@ router.beforeEach(async (to, from, next) => {
     } else {
       // التحقق من الصلاحيات
       if (to.meta.role && to.meta.role !== userRole) {
-        next('/'); // إعادة التوجيه للصفحة الرئيسية إذا لم تكن هناك صلاحية
+        next('/');
       } else {
         next();
       }

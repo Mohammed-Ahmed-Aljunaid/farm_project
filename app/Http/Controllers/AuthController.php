@@ -67,7 +67,7 @@ class AuthController extends Controller
             'role' => 'required|in:admin,consultant,farmer,user',
         ]);
 
-        $validated['password'] = Hash::make($validated['password']);
+
         $validated['is_active'] = true; // تفعيل المستخدم الجديد مباشرة
 
         $user = User::create($validated);
@@ -135,7 +135,7 @@ class AuthController extends Controller
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function (User $user, string $password) {
                 $user->forceFill([
-                    'password' => Hash::make($password)
+            
                 ])->setRememberToken(Str::random(60));
 
                 $user->save();

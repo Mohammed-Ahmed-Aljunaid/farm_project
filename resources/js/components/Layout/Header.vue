@@ -96,23 +96,23 @@
   </header>
 </template>
 
-<!--<script>
+<script>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useAuthStore } from '../../stores/auth';
+import { useNotificationsStore } from '../../stores/notifications';
 import { useRouter, useRoute } from 'vue-router';
-import axios from 'axios';
 
 export default {
   name: 'Header',
 
   setup() {
     const authStore = useAuthStore();
+    const notificationsStore = useNotificationsStore();
     const router = useRouter();
     const route = useRoute();
 
     const showNotifications = ref(false);
     const showUserMenu = ref(false);
-    const notifications = ref([]);
 
     const userName = computed(() => authStore.user?.name || 'مستخدم');
     const userRole = computed(() => authStore.userRole || '');
@@ -127,9 +127,8 @@ export default {
       return roleLabels[role] || role;
     });
 
-    const unreadNotifications = computed(() => {
-        return (notifications.value || []).filter(n => !n.read_at).length;
-    });
+    const notifications = computed(() => notificationsStore.getNotifications);
+    const unreadNotifications = computed(() => notificationsStore.getUnreadCount);
 
     const pageTitle = computed(() => {
       const routeName = route.name;
@@ -166,7 +165,10 @@ export default {
         'logistics.index': 'الخدمات اللوجستية',
         'logistics.create': 'إضافة خدمة لوجستية',
         'logistics.edit': 'تعديل خدمة لوجستية',
-        'logistics.show': 'تفاصيل الخدمة اللوجستية'
+        'logistics.show': 'تفاصيل الخدمة اللوجستية',
+        'admin.products': 'إدارة المنتجات',
+        'admin.orders': 'سجل الطلبات',
+        'admin.logistics': 'طلبات النقل واللوجستيات'
       };
       return titles[routeName] || 'نظام إدارة المزارع';
     });
@@ -191,63 +193,27 @@ export default {
     // جلب الإشعارات
     const fetchNotifications = async () => {
       try {
-        const response = await axios.get('/api/notifications');
-        notifications.value = response.data;
+        await notificationsStore.fetchNotifications();
       } catch (error) {
         console.error('Error fetching notifications:', error);
-        // إنشاء إشعارات تجريبية في حالة عدم وجود API
-        notifications.value = [
-          {
-            id: 1,
-            message: 'تم إنشاء طلب تقييم جديد',
-            read_at: null,
-            created_at: new Date()
-          },
-          {
-            id: 2,
-            message: 'تم قبول طلب التقييم الخاص بك',
-            read_at: new Date(),
-            created_at: new Date(Date.now() - 3600000)
-          }
-        ];
       }
     };
 
     // تحديد الإشعار كمقروء
     const markAsRead = async (id) => {
       try {
-        await axios.put(`/api/notifications/${id}/read`);
-
-        // تحديث الإشعار في القائمة
-        const notification = notifications.value.find(n => n.id === id);
-        if (notification) {
-          notification.read_at = new Date();
-        }
+        await notificationsStore.markAsRead(id);
       } catch (error) {
         console.error('Error marking notification as read:', error);
-        // تحديث محلي في حالة فشل الطلب
-        const notification = notifications.value.find(n => n.id === id);
-        if (notification) {
-          notification.read_at = new Date();
-        }
       }
     };
 
     // تحديد جميع الإشعارات كمقروءة
     const markAllAsRead = async () => {
       try {
-        await axios.put('/api/notifications/read-all');
-
-        // تحديث جميع الإشعارات في القائمة
-        notifications.value.forEach(notification => {
-          notification.read_at = new Date();
-        });
+        await notificationsStore.markAllAsRead();
       } catch (error) {
         console.error('Error marking all notifications as read:', error);
-        // تحديث محلي في حالة فشل الطلب
-        notifications.value.forEach(notification => {
-          notification.read_at = new Date();
-        });
       }
     };
 
@@ -263,6 +229,8 @@ export default {
 
     // تنسيق الوقت
     const formatTime = (timeString) => {
+      if (!timeString) return '';
+
       const date = new Date(timeString);
       const now = new Date();
       const diffInSeconds = Math.floor((now - date) / 1000);
@@ -331,7 +299,7 @@ export default {
   }
 };
 </script>
--->
+<!--
 <script>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useAuthStore } from '../../stores/auth';
@@ -585,6 +553,7 @@ export default {
   }
 };
 </script>
+-->
 <style scoped>
 .header {
   background-color: white;

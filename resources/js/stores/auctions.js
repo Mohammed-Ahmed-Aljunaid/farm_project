@@ -2,13 +2,14 @@ import { defineStore } from 'pinia';
 import axios from 'axios';
 
 export const useAuctionsStore = defineStore('auctions', {
-    state: () => ({
-      auctions: [],
-      loading: false,
-      error: null,
-      statistics: null,  // ✠ إضافة statistics لل state
-      pagination: null
-    }),
+  state: () => ({
+    auctions: [],
+    loading: false,
+    error: null,
+    statistics: null,
+    pagination: null,
+    bids: [] // قائمة المزايدات الخاصة بالمستخدم
+  }),
 
   getters: {
     getAuctions: (state) => state.auctions,
@@ -34,17 +35,17 @@ export const useAuctionsStore = defineStore('auctions', {
         this.loading = false;
       }
     },
-// في resources/js/stores/auctions.js أضف:
-async fetchStatistics() {
-    try {
-      const response = await axios.get('/api/auctions/statistics');
-      this.statistics = response.data;
-      return response.data;
-    } catch (error) {
-      this.error = error.response?.data?.message || 'فشل في جلب الإحصائيات';
-      throw error;
-    }
-  },
+
+    async fetchStatistics() {
+      try {
+        const response = await axios.get('/api/auctions/statistics');
+        this.statistics = response.data;
+        return response.data;
+      } catch (error) {
+        this.error = error.response?.data?.message || 'فشل في جلب الإحصائيات';
+        throw error;
+      }
+    },
 
     async fetchAuction(id) {
       this.loading = true;
@@ -169,5 +170,53 @@ async fetchStatistics() {
         this.loading = false;
       }
     },
+
+    // جلب مزايداتي
+    async fetchMyBids() {
+      this.loading = true;
+      this.error = null;
+      try {
+        const response = await axios.get('/api/my-bids');
+        this.bids = response.data.data;
+        return response.data;
+      } catch (error) {
+        this.error = error.response?.data?.message || 'فشل في جلب المزايدات';
+        throw error;
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    // جلب المزادات التي فاز بها المستخدم
+    async fetchWonAuctions() {
+      this.loading = true;
+      this.error = null;
+      try {
+        const response = await axios.get('/api/auctions/won');
+        this.bids = response.data.data; // هنا قد تكون bids أو auctions حسب ال backend response structure، لكن غالباً نعرضها كقائمة bids ناجحة
+        return response.data;
+      } catch (error) {
+        this.error = error.response?.data?.message || 'فشل في جلب المزادات الرابحة';
+        throw error;
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    // جلب المزادات التي خسرها المستخدم
+    async fetchLostAuctions() {
+      this.loading = true;
+      this.error = null;
+      try {
+        const response = await axios.get('/api/auctions/lost');
+        this.bids = response.data.data;
+        return response.data;
+      } catch (error) {
+        this.error = error.response?.data?.message || 'فشل في جلب المزادات الخاسرة';
+        throw error;
+      } finally {
+        this.loading = false;
+      }
+    }
   },
 });
