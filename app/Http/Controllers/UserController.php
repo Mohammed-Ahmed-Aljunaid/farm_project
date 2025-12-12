@@ -15,10 +15,27 @@ class UserController extends Controller
      */
     public function index(Request $request)
     {
-        $users = QueryBuilder::for(User::class)
-            ->allowedFilters(['name', 'email', 'role', 'is_active'])
-            ->allowedSorts(['name', 'created_at'])
-            ->paginate($request->get('per_page', 15));
+        $query = User::query();
+
+        // البحث بالاسم أو البريد
+        if ($request->has('search') && $request->search) {
+            $query->where(function($q) use ($request) {
+                $q->where('name', 'like', '%' . $request->search . '%')
+                  ->orWhere('email', 'like', '%' . $request->search . '%');
+            });
+        }
+
+        // الفلترة حسب الدور
+        if ($request->has('role') && $request->role) {
+            $query->where('role', $request->role);
+        }
+
+        // الفلترة حسب الحالة
+        if ($request->has('is_active') && $request->is_active !== '') {
+            $query->where('is_active', $request->is_active);
+        }
+
+        $users = $query->paginate($request->get('per_page', 15));
 
         return response()->json($users);
     }
@@ -36,7 +53,7 @@ class UserController extends Controller
             'city' => 'required|string',
             'address' => 'required|string',
             'national_id' => 'nullable|unique:users',
-            'role' => 'required|in:admin,consultant,farmer,user',
+            'role' => 'required|in:admin,consultant,farmer,buyer',
             'is_active' => 'sometimes|boolean'
         ]);
 
@@ -44,9 +61,6 @@ class UserController extends Controller
         $validated['is_active'] = $validated['is_active'] ?? true;
 
         $user = User::create($validated);
-
-        // Assign role using Spatie Permission
-        $user->assignRole($validated['role']);
 
         return response()->json($user, 201);
     }
@@ -70,23 +84,20 @@ class UserController extends Controller
         $validated = $request->validate([
             'name' => 'sometimes|string|max:255',
             'email' => ['sometimes', 'email', Rule::unique('users')->ignore($id)],
-            'password' => 'sometimes|min:8',
+            'password' => 'sometimes|nullable|min:8',
             'phone' => ['sometimes', Rule::unique('users')->ignore($id)],
             'city' => 'sometimes|string',
             'address' => 'sometimes|string',
             'national_id' => ['sometimes', 'nullable', Rule::unique('users')->ignore($id)],
-            'role' => 'sometimes|in:admin,consultant,farmer,user',
+            'role' => 'sometimes|in:admin,consultant,farmer,buyer',
             'is_active' => 'sometimes|boolean'
         ]);
 
-        if (isset($validated['password'])) {
+        // Only update password if provided and not empty
+        if (isset($validated['password']) && !empty($validated['password'])) {
             $validated['password'] = Hash::make($validated['password']);
-        }
-
-        // Update role if provided
-        if (isset($validated['role'])) {
-            $user->syncRoles([$validated['role']]);
-            unset($validated['role']); // Remove from validated data as it's handled by Spatie
+        } else {
+            unset($validated['password']);
         }
 
         $user->update($validated);

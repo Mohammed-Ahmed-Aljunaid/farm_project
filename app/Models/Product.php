@@ -12,6 +12,7 @@ class Product extends Model implements HasMedia
     protected $fillable = [
         'seller_id',
         'name',
+        'description', // إضافة: وصف المنتج
         'type',
         'image_url',
         'land_area',

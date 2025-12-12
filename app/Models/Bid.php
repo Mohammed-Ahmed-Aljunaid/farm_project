@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Bid extends Model
 {
     protected $fillable = [
-        'user_id',
+        'buyer_id', // تغيير من user_id إلى buyer_id
         'product_id',
         'amount',
         'is_winner',
@@ -17,9 +17,9 @@ class Bid extends Model
         'is_winner' => 'boolean',
     ];
 
-    public function user()
+    public function buyer() // تغيير من user() إلى buyer()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'buyer_id');
     }
 
     public function product()

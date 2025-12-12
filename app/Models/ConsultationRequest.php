@@ -17,11 +17,26 @@ class ConsultationRequest extends Model
         'consultation_date',
         'governorate',
         'region',
+        // حقول الاستشارة الخدمية
+        'land_area',
+        'soil_type',
+        'water_type',
+        'suitable_crops',
+        'requirements',
+        // حقول الاستشارة الزراعية
+        'crop_type',
+        'crop_quality',
+        'ready_quantity',
+        'harvest_date',
+        'crop_image',
     ];
 
     protected $casts = [
         'details' => 'array',
         'consultation_date' => 'date',
+        'harvest_date' => 'date', // إضافة
+        'land_area' => 'decimal:2', // إضافة
+        'ready_quantity' => 'decimal:2', // إضافة
     ];
 
     public function farmer()

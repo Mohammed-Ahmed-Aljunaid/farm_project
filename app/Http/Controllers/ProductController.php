@@ -42,6 +42,7 @@ class ProductController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'description' => 'nullable|string|max:1000', // إضافة: وصف المنتج
             'type' => 'required|string',
             'land_area' => 'nullable|numeric',
             'quantity' => 'required|numeric',
@@ -92,6 +93,7 @@ class ProductController extends Controller
         // Validation - all fields are optional for update
         $validated = $request->validate([
             'name' => 'sometimes|string|max:255',
+            'description' => 'nullable|string|max:1000', // إضافة: وصف المنتج
             'type' => 'sometimes|string',
             'land_area' => 'nullable|numeric',
             'quantity' => 'sometimes|numeric',

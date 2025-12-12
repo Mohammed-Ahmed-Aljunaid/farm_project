@@ -64,7 +64,10 @@ class AuthController extends Controller
             'city' => 'required|string',
             'address' => 'required|string',
             'national_id' => 'nullable|unique:users',
-            'role' => 'required|in:admin,consultant,farmer,user',
+            'role' => 'required|in:admin,consultant,farmer,buyer', // تغيير user إلى buyer
+            'user_type' => 'nullable|in:individual,institution', // للبائع/المزارع
+            'buyer_type' => 'nullable|in:domestic,international', // للمشتري
+            'institution_name' => 'nullable|string|max:255',
         ]);
 
 
@@ -84,14 +87,14 @@ class AuthController extends Controller
     }
 
     /**
-     * جلب بيانات المستخدم الحالي
+     * Get authenticated user
      */
     public function user(Request $request)
     {
         return response()->json([
-            'success' => true,
+            'success' => true, // إضافة: مطلوب للـ frontend
             'user' => $request->user(),
-        ], 200);
+        ]);
     }
 
     /**

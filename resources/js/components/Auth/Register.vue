@@ -143,12 +143,64 @@
             :class="{ 'is-invalid': errors.role }"
             required
           >
-            <option value="farmer">مزارع</option>
+            <option value="farmer">مزارع/بائع</option>
             <option value="consultant">استشاري زراعي</option>
-            <option value="user">مشتري</option>
+            <option value="buyer">مشتري</option>
           </select>
           <div v-if="errors.role" class="invalid-feedback">
             {{ errors.role[0] }}
+          </div>
+        </div>
+        
+        <!-- نوع البائع (يظهر فقط للمزارع/البائع) -->
+        <div v-if="form.role === 'farmer'" class="form-group">
+          <label for="user_type">نوع البائع *</label>
+          <select
+            id="user_type"
+            v-model="form.user_type"
+            class="form-control"
+            :class="{ 'is-invalid': errors.user_type }"
+          >
+            <option value="">اختر النوع</option>
+            <option value="individual">فرد</option>
+            <option value="institution">مؤسسة</option>
+          </select>
+          <div v-if="errors.user_type" class="invalid-feedback">
+            {{ errors.user_type[0] }}
+          </div>
+        </div>
+        
+        <!-- اسم المؤسسة (يظهر فقط إذا كان النوع مؤسسة) -->
+        <div v-if="form.role === 'farmer' && form.user_type === 'institution'" class="form-group">
+          <label for="institution_name">اسم المؤسسة *</label>
+          <input
+            type="text"
+            id="institution_name"
+            v-model="form.institution_name"
+            class="form-control"
+            :class="{ 'is-invalid': errors.institution_name }"
+            placeholder="أدخل اسم المؤسسة"
+          />
+          <div v-if="errors.institution_name" class="invalid-feedback">
+            {{ errors.institution_name[0] }}
+          </div>
+        </div>
+        
+        <!-- نوع المشتري (يظهر فقط للمشتري) -->
+        <div v-if="form.role === 'buyer'" class="form-group">
+          <label for="buyer_type">نوع المشتري *</label>
+          <select
+            id="buyer_type"
+            v-model="form.buyer_type"
+            class="form-control"
+            :class="{ 'is-invalid': errors.buyer_type }"
+          >
+            <option value="">اختر النوع</option>
+            <option value="domestic">داخلي</option>
+            <option value="international">خارجي (مستورد)</option>
+          </select>
+          <div v-if="errors.buyer_type" class="invalid-feedback">
+            {{ errors.buyer_type[0] }}
           </div>
         </div>
 
@@ -277,7 +329,10 @@ export default {
       city: '',                    // المدينة
       address: '',                 // العنوان التفصيلي
       national_id: '',             // الرقم الوطني (اختياري)
-      role: '',                    // نوع المستخدم (farmer, consultant, user)
+      role: '',                    // نوع المستخدم (farmer, consultant, buyer)
+      user_type: '',               // نوع البائع (individual, institution) - للمزارع فقط
+      buyer_type: '',              // نوع المشتري (domestic, international) - للمشتري فقط
+      institution_name: '',        // اسم المؤسسة - إذا كان البائع مؤسسة
       password: '',                // كلمة المرور
       password_confirmation: '',   // تأكيد كلمة المرور
       terms_accepted: false        // قبول شروط الاستخدام
@@ -333,7 +388,7 @@ export default {
           case 'consultant':
             redirectPath = '/consultant-reports';
             break;
-          case 'user':
+          case 'buyer': // تغيير من 'user'
             redirectPath = '/';
             break;
           default:

@@ -28,6 +28,7 @@ class User extends Authenticatable implements MustVerifyEmail, HasMedia
         'address',
         'national_id',
         'user_type',
+        'buyer_type', // إضافة: نوع المشتري (domestic/international)
         'institution_name',
         'latitude',
         'longitude',
@@ -63,7 +64,7 @@ class User extends Authenticatable implements MustVerifyEmail, HasMedia
     
     public function bids()
     {
-        return $this->hasMany(Bid::class);
+        return $this->hasMany(Bid::class, 'buyer_id'); // تغيير إلى buyer_id
     }
     
     public function notifications()
@@ -93,7 +94,7 @@ class User extends Authenticatable implements MustVerifyEmail, HasMedia
             'admin' => 'مدير النظام',
             'farmer' => 'مزارع / بائع',
             'consultant' => 'استشاري',
-            'user' => 'مشتري',
+            'buyer' => 'مشتري', // تغيير من 'user' إلى 'buyer'
             default => 'مستخدم'
         };
     }

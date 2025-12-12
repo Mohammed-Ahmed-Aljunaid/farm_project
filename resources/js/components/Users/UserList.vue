@@ -37,7 +37,7 @@
                 <option value="admin">مدير النظام</option>
                 <option value="consultant">استشاري</option>
                 <option value="farmer">مزارع</option>
-                <option value="user">مستخدم</option>
+                <option value="buyer">مشتري</option>
               </select>
             </div>
 
@@ -233,7 +233,7 @@
                         <option value="admin">مدير النظام</option>
                         <option value="consultant">استشاري</option>
                         <option value="farmer">مزارع</option>
-                        <option value="user">مستخدم</option>
+                        <option value="buyer">مشتري</option>
                       </select>
                     </div>
                   </div>
@@ -292,7 +292,7 @@
         city: '',
         address: '',
         national_id: '',
-        role: 'user',
+        role: 'buyer',
         is_active: true,
       });
 
@@ -394,9 +394,9 @@
           'admin': 'admin-role',
           'consultant': 'consultant-role',
           'farmer': 'farmer-role',
-          'user': 'user-role'
+          'buyer': 'buyer-role'
         };
-        return roleClasses[role] || 'user-role';
+        return roleClasses[role] || 'buyer-role';
       };
 
       const getRoleLabel = (role) => {
@@ -404,9 +404,9 @@
           'admin': 'مدير النظام',
           'consultant': 'استشاري',
           'farmer': 'مزارع',
-          'user': 'مستخدم'
+          'buyer': 'مشتري'
         };
-        return roleLabels[role] || 'مستخدم';
+        return roleLabels[role] || 'مشتري';
       };
 
       onMounted(() => {
@@ -799,6 +799,11 @@
 
   .user-role {
     background: linear-gradient(135deg, #7b1fa2 0%, #9c27b0 100%);
+    color: white;
+  }
+
+  .buyer-role {
+    background: linear-gradient(135deg, #00acc1 0%, #26da77 100%);
     color: white;
   }
 

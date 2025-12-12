@@ -16,7 +16,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // 1. Create Roles
-        $roles = ['admin', 'consultant', 'farmer', 'user'];
+        $roles = ['admin', 'consultant', 'farmer', 'buyer'];
         foreach ($roles as $role) {
             Role::firstOrCreate(['name' => $role]);
         }
@@ -56,25 +56,25 @@ class DatabaseSeeder extends Seeder
         // 4. Create Normal Users
         $user = User::create([
             'name' => "Normal User",
-            'email' => "user@test.com",
+            'email' => "buyer@test.com",
             'password' => Hash::make('password'),
             'phone' => "0599999999",
             'city' => 'Jeddah',
             'address' => "Street 1",
-            'role' => 'user',
+            'role' => 'buyer',
             'is_active' => true
         ]);
-        $user->assignRole('user');
+        $user->assignRole('buyer');
 
         // 5. Create Products (Auctions & Store)
         $types = ['fruits', 'vegetables', 'dates'];
-        
+
         foreach ($farmers as $farmer) {
             // Create 5 products for each farmer
             for ($j = 1; $j <= 5; $j++) {
                 $isAuction = rand(0, 1);
                 $type = $types[array_rand($types)];
-                
+
                 Product::create([
                     'seller_id' => $farmer->id,
                     'name' => "$type Batch #{$j}-{$farmer->id}",
