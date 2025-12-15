@@ -30,10 +30,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('notifications/mark-all-read', [\App\Http\Controllers\NotificationController::class, 'markAllRead']);
     Route::apiResource('notifications', \App\Http\Controllers\NotificationController::class);
     
-    // ========================================
     // مسارات خاصة بالمشترين فقط (Buyer Only)
     // ========================================
-    Route::middleware(['buyer'])->group(function () {
+    Route::middleware(['role:buyer'])->group(function () {
         // المزايدات
         Route::post('bids', [\App\Http\Controllers\BidController::class, 'create']);
         Route::put('bids/{id}', [\App\Http\Controllers\BidController::class, 'update']);
@@ -51,12 +50,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('logistics-requests', \App\Http\Controllers\LogisticsRequestController::class)->except(['create']);
     });
     
-    // ========================================
     // مسارات خاصة بالمزارعين/البائعين فقط (Farmer Only)
     // ========================================
-    Route::middleware(['farmer'])->group(function () {
+    Route::middleware(['role:farmer'])->group(function () {
         // المنتجات
-        Route::post('products', [\App\Http\Controllers\ProductController::class, 'create']);
+        Route::post('products', [\App\Http\Controllers\ProductController::class, 'store']);
         Route::put('products/{id}', [\App\Http\Controllers\ProductController::class, 'update']);
         Route::delete('products/{id}', [\App\Http\Controllers\ProductController::class, 'destroy']);
         Route::get('products/my-products', [\App\Http\Controllers\ProductController::class, 'myProducts']);
@@ -71,10 +69,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('consultation-requests/my-consultations', [\App\Http\Controllers\ConsultationRequestController::class, 'myConsultations']);
     });
     
-    // ========================================
     // مسارات خاصة بالاستشاريين فقط (Consultant Only)
     // ========================================
-    Route::middleware(['consultant'])->group(function () {
+    Route::middleware(['role:consultant'])->group(function () {
         // الاستشارات المكلف بها
         Route::get('consultation-requests/assigned-to-me', [\App\Http\Controllers\ConsultationRequestController::class, 'assignedToMe']);
         Route::post('consultation-requests/{id}/submit-report', [\App\Http\Controllers\ConsultationRequestController::class, 'submitReport']);
@@ -92,6 +89,7 @@ Route::middleware('auth:sanctum')->group(function () {
     
     // المزادات (عرض فقط)
     Route::get('auctions', [\App\Http\Controllers\AuctionController::class, 'index']);
+    Route::get('auctions/statistics', [\App\Http\Controllers\AuctionController::class, 'statistics']);
     Route::get('auctions/{id}', [\App\Http\Controllers\AuctionController::class, 'show']);
     
     // المزايدات (عرض فقط)
@@ -126,7 +124,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('consultations/{id}/approve', [\App\Http\Controllers\ConsultationRequestController::class, 'approve']);
         Route::post('consultations/{id}/reject', [\App\Http\Controllers\ConsultationRequestController::class, 'reject']);
         
-        // إحصائيات الخدمات اللوجستية
+        // الخدمات اللوجستية (للمسؤول)
+        Route::get('logistics-requests', [\App\Http\Controllers\LogisticsRequestController::class, 'index']);
         Route::get('logistics-requests/statistics', [\App\Http\Controllers\LogisticsRequestController::class, 'statistics']);
+        Route::post('logistics-requests/{id}/respond', [\App\Http\Controllers\LogisticsRequestController::class, 'respond']);
     });
 });

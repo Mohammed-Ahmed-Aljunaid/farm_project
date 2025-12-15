@@ -12,6 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('logistics_requests', function (Blueprint $table) {
+            $table->id();
             $table->foreignId('buyer_id')->constrained('users')->onDelete('cascade');
             $table->string('type'); // transport, storage, etc.
             $table->string('status')->default('pending'); // pending, approved, rejected

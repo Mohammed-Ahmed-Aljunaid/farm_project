@@ -6,8 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
-use Spatie\QueryBuilder\QueryBuilder;
-use Spatie\QueryBuilder\AllowedFilter;
+
 
 class ProductController extends Controller
 {
@@ -15,25 +14,40 @@ class ProductController extends Controller
      * Display a listing of the resource.
      * Supports filtering by name, type, price, etc.
      */
-    public function index()
+    public function index(Request $request)
     {
-        // استخدام Spatie QueryBuilder لتقليل الأكواد وتوفير فلاتر قوية
-        $products = QueryBuilder::for(Product::class)
-            ->allowedFilters([
-                'name',
-                'type', // ?filter[type]=vegetables
-                'status', // ?filter[status]=approved
-                'sales_method', // ?filter[sales_method]=auction
-                'location',
-                AllowedFilter::scope('price_between'), // Custom scope if needed, or use default exact match
-                AllowedFilter::exact('seller_id'),
-            ])
-            ->allowedSorts(['price', 'created_at', 'auction_end']) // ?sort=-price
-            ->with(['seller', 'media']) // Eager load relationships
-            ->paginate(10);
+        $query = Product::with(['seller', 'media']);
+
+        // Filter by status
+        if ($request->has('status') && $request->status != '') {
+            $query->where('status', $request->status);
+        }
+
+        // Filter by type
+        if ($request->has('type') && $request->type != '') {
+            $query->where('type', $request->type);
+        }
+
+        // Filter by sales_method
+        if ($request->has('sales_method') && $request->sales_method != '') {
+            $query->where('sales_method', $request->sales_method);
+        }
+
+        // Search by name
+        if ($request->has('search') && $request->search != '') {
+            $query->where('name', 'like', '%' . $request->search . '%');
+        }
+
+        // Sort
+        $sortBy = $request->get('sort', 'created_at');
+        $sortOrder = $request->get('order', 'desc');
+        $query->orderBy($sortBy, $sortOrder);
+
+        $products = $query->paginate(15);
 
         return response()->json($products);
     }
+
 
     /**
      * Store a newly created resource in storage.

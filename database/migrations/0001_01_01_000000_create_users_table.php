@@ -22,10 +22,13 @@ return new class extends Migration
             $table->string('phone')->unique();
             $table->string('city');
             $table->string('address');
+            $table->string('governorate')->nullable();
+            $table->string('region')->nullable();
             $table->string('national_id')->unique()->nullable();
             
             // Farmer/Institution specific fields
             $table->string('user_type')->nullable(); // individual, institution
+            $table->string('buyer_type')->nullable(); // domestic, international
             $table->string('institution_name')->nullable();
             $table->decimal('latitude', 10, 8)->nullable();
             $table->decimal('longitude', 11, 8)->nullable();

@@ -5,22 +5,35 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use Illuminate\Http\Request;
-use Spatie\QueryBuilder\QueryBuilder;
-use Spatie\QueryBuilder\AllowedFilter;
+
 
 class OrderController extends Controller
 {
     public function index(Request $request)
     {
-        $orders = QueryBuilder::for(Order::class)
-            ->allowedFilters([
-                'status',
-                AllowedFilter::exact('buyer_id'),
-                AllowedFilter::exact('product_id'),
-            ])
-            ->allowedSorts(['created_at', 'total_price'])
-            ->with(['buyer', 'product'])
-            ->paginate(10);
+        $query = Order::with(['buyer', 'product.seller', 'product.media']);
+
+        // Filter by status
+        if ($request->has('status') && $request->status != '') {
+            $query->where('status', $request->status);
+        }
+
+        // Filter by buyer_id
+        if ($request->has('buyer_id')) {
+            $query->where('buyer_id', $request->buyer_id);
+        }
+
+        // Filter by product_id
+        if ($request->has('product_id')) {
+            $query->where('product_id', $request->product_id);
+        }
+
+        // Sort
+        $sortBy = $request->get('sort', 'created_at');
+        $sortOrder = $request->get('order', 'desc');
+        $query->orderBy($sortBy, $sortOrder);
+
+        $orders = $query->paginate(15);
 
         return response()->json($orders);
     }

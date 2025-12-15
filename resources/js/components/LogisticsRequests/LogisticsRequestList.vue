@@ -4,12 +4,78 @@
       <div class="header-content">
         <div class="title-section">
           <i class="fas fa-truck agricultural-icon"></i>
-          <h3 class="card-title">طلبات النقل واللوجستيات</h3>
+          <h3 class="card-title">طلبات الخدمات اللوجستية</h3>
+        </div>
+        <div class="info-badge">
+          <i class="fas fa-info-circle"></i>
+          <span>طلبات النقل والتبريد والتغليف من التطبيق</span>
         </div>
       </div>
     </div>
 
     <div class="card-body agricultural-body">
+      <!-- Filters -->
+      <div class="filters-container">
+        <div class="search-section">
+          <div class="filter-group">
+            <label class="filter-label">الحالة</label>
+            <select class="filter-select" v-model="statusFilter" @change="fetchRequests">
+              <option value="">جميع الحالات</option>
+              <option value="pending">قيد الانتظار</option>
+              <option value="new">جديد</option>
+              <option value="responded">تمت الاستجابة</option>
+              <option value="in_progress">قيد التنفيذ</option>
+              <option value="completed">مكتمل</option>
+              <option value="cancelled">ملغي</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">نوع الطالب</label>
+            <select class="filter-select" v-model="requesterTypeFilter" @change="fetchRequests">
+              <option value="">الكل</option>
+              <option value="farmer">مزارعين</option>
+              <option value="buyer">مشترين</option>
+            </select>
+          </div>
+          <button class="refresh-btn" @click="fetchRequests" title="تحديث">
+            <i class="fas fa-sync-alt"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Stats Summary -->
+      <div class="stats-summary" v-if="!loading">
+        <div class="stat-card stat-total">
+          <i class="fas fa-truck"></i>
+          <div class="stat-content">
+            <span class="stat-value">{{ totalRequests }}</span>
+            <span class="stat-label">إجمالي الطلبات</span>
+          </div>
+        </div>
+        <div class="stat-card stat-pending">
+          <i class="fas fa-clock"></i>
+          <div class="stat-content">
+            <span class="stat-value">{{ pendingCount }}</span>
+            <span class="stat-label">قيد الانتظار</span>
+          </div>
+        </div>
+        <div class="stat-card stat-responded">
+          <i class="fas fa-check"></i>
+          <div class="stat-content">
+            <span class="stat-value">{{ respondedCount }}</span>
+            <span class="stat-label">تمت الاستجابة</span>
+          </div>
+        </div>
+        <div class="stat-card stat-completed">
+          <i class="fas fa-check-double"></i>
+          <div class="stat-content">
+            <span class="stat-value">{{ completedCount }}</span>
+            <span class="stat-label">مكتمل</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading State -->
       <div v-if="loading" class="loading-container">
         <div class="spinner">
           <div class="spinner-circle"></div>
@@ -17,86 +83,125 @@
         <p class="loading-text">جاري تحميل الطلبات...</p>
       </div>
 
+      <!-- Error State -->
       <div v-else-if="error" class="error-container">
         <i class="fas fa-exclamation-triangle error-icon"></i>
         <p class="error-text">{{ error }}</p>
+        <button class="retry-btn" @click="fetchRequests">
+          <i class="fas fa-redo"></i>
+          إعادة المحاولة
+        </button>
       </div>
 
-      <div v-else class="table-container">
-        <table class="agricultural-table">
-          <thead>
-            <tr>
-              <th>المسار</th>
-              <th>التاريخ</th>
-              <th>التفاصيل</th>
-              <th>الحالة</th>
-              <th>الإجراءات</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="req in requests" :key="req.id">
-              <td class="user-cell">
-                 <div class="user-info">
-                   <div class="user-details">
-                     <div class="user-name">من: {{ req.pickup_location }}</div>
-                     <div class="user-meta">إلى: {{ req.dropoff_location }}</div>
-                   </div>
-                 </div>
-              </td>
-              <td>
-                 <div class="contact-item">
-                    <i class="fas fa-calendar-alt"></i>
-                    <span>{{ req.pickup_date }}</span>
-                 </div>
-              </td>
-              <td>
-                 <span class="text-sm text-gray-500">View Details...</span>
-              </td>
-              <td class="status-cell">
-                <span class="role-badge" :style="{ backgroundColor: '#FBC02D', color: 'black' }">
-                    {{ req.status }}
-                </span>
-              </td>
-              <td class="actions-cell">
-                <div class="actions-menu">
-                   <button class="action-btn view-btn" title="تعيين سائق">
-                      <i class="fas fa-user-tie"></i>
-                    </button>
-                    <button class="action-btn view-btn" title="التفاصيل">
-                      <i class="fas fa-eye"></i>
-                    </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <!-- Empty State -->
+      <div v-else-if="requests.length === 0" class="empty-state">
+        <i class="fas fa-inbox empty-icon"></i>
+        <h4>لا توجد طلبات</h4>
+        <p>لم يتم العثور على طلبات خدمات لوجستية بالمعايير المحددة</p>
+      </div>
+
+      <!-- Requests Grid -->
+      <div v-else class="requests-grid">
+        <LogisticsCard
+          v-for="request in requests"
+          :key="request.id"
+          :request="request"
+          @respond="openResponseDialog"
+        />
       </div>
     </div>
+
+    <!-- Response Dialog -->
+    <ResponseDialog
+      modal-id="responseLogisticsModal"
+      :request="selectedRequest"
+      @confirm="handleResponseConfirm"
+    />
   </div>
 </template>
 
 <script setup>
 import { useLogisticsRequestsStore } from '@/stores/logisticsRequests';
 import { ref, onMounted, computed } from 'vue';
+import LogisticsCard from './LogisticsCard.vue';
+import ResponseDialog from './ResponseDialog.vue';
+import { Modal } from 'bootstrap';
 
 const logisticsStore = useLogisticsRequestsStore();
+const statusFilter = ref('');
+const requesterTypeFilter = ref('');
+const selectedRequest = ref(null);
 
 const requests = computed(() => logisticsStore.allRequests);
 const loading = computed(() => logisticsStore.isLoading);
 const error = computed(() => logisticsStore.getError);
 
+// Stats
+const totalRequests = computed(() => requests.value.length);
+
+const pendingCount = computed(() => 
+  requests.value.filter(r => ['pending', 'new'].includes(r.status)).length
+);
+
+const respondedCount = computed(() => 
+  requests.value.filter(r => r.status === 'responded').length
+);
+
+const completedCount = computed(() => 
+  requests.value.filter(r => r.status === 'completed').length
+);
+
+const fetchRequests = () => {
+  logisticsStore.fetchRequests({
+    status: statusFilter.value,
+    requester_type: requesterTypeFilter.value
+  });
+};
+
+const openResponseDialog = (requestId) => {
+  const request = requests.value.find(r => r.id === requestId);
+  selectedRequest.value = request;
+  
+  const modal = new Modal(document.getElementById('responseLogisticsModal'));
+  modal.show();
+};
+
+const handleResponseConfirm = async (responseData) => {
+  if (!selectedRequest.value) return;
+  
+  try {
+    await logisticsStore.respondToRequest(selectedRequest.value.id, responseData);
+    
+    // Close modal
+    const modal = Modal.getInstance(document.getElementById('responseLogisticsModal'));
+    if (modal) modal.hide();
+    
+    // Show success message
+    alert('تم إرسال الاستجابة بنجاح\nسيتم إرسال إشعار للطالب');
+    
+    // Refresh requests
+    fetchRequests();
+    
+    // Clear selected request
+    selectedRequest.value = null;
+  } catch (err) {
+    alert('حدث خطأ أثناء إرسال الاستجابة. الرجاء المحاولة مرة أخرى.');
+  }
+};
+
 onMounted(() => {
-    logisticsStore.fetchRequests();
+  fetchRequests();
 });
 </script>
 
 <style scoped>
+/* Main Card */
 .agricultural-card {
   border-radius: 16px;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
   overflow: hidden;
   background: #ffffff;
-  border: 1px solid #e8f5e9;
+  border: 1px solid #fff3e0;
 }
 
 .agricultural-header {
@@ -109,6 +214,8 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 20px 25px;
+  flex-wrap: wrap;
+  gap: 15px;
 }
 
 .title-section {
@@ -117,9 +224,20 @@ onMounted(() => {
   gap: 15px;
 }
 
+.info-badge {
+  background: rgba(255, 255, 255, 0.2);
+  padding: 8px 16px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: white;
+  font-size: 0.9rem;
+}
+
 .agricultural-icon {
   font-size: 28px;
-  color: #c8e6c9;
+  color: #ffe0b2;
 }
 
 .card-title {
@@ -133,7 +251,129 @@ onMounted(() => {
   padding: 25px;
 }
 
-.loading-container {
+/* Filters */
+.filters-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 25px;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.search-section {
+  display: flex;
+  gap: 15px;
+  align-items: flex-end;
+  flex: 1;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.filter-label {
+  font-size: 0.85rem;
+  color: #616161;
+  font-weight: 500;
+}
+
+.filter-select {
+  padding: 10px 15px;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  background: white;
+  font-size: 0.9rem;
+  min-width: 150px;
+  transition: all 0.3s ease;
+}
+
+.filter-select:focus {
+  border-color: #ff9800;
+  outline: none;
+}
+
+.refresh-btn {
+  padding: 10px 15px;
+  background: #fff3e0;
+  color: #f57c00;
+  border: 2px solid #ffb74d;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 1rem;
+}
+
+.refresh-btn:hover {
+  background: #ffb74d;
+}
+
+/* Stats Summary */
+.stats-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 15px 20px;
+  border-radius: 12px;
+  border: 2px solid;
+}
+
+.stat-card i {
+  font-size: 2rem;
+}
+
+.stat-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.stat-label {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.stat-total {
+  background: #fff3e0;
+  border-color: #ff9800;
+  color: #e65100;
+}
+
+.stat-pending {
+  background: #fff9c4;
+  border-color: #fbc02d;
+  color: #f57f17;
+}
+
+.stat-responded {
+  background: #e3f2fd;
+  border-color: #2196f3;
+  color: #1565c0;
+}
+
+.stat-completed {
+  background: #e8f5e9;
+  border-color: #4caf50;
+  color: #2e7d32;
+}
+
+/* Loading, Error, Empty States */
+.loading-container,
+.error-container,
+.empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -152,7 +392,7 @@ onMounted(() => {
   width: 100%;
   height: 100%;
   border: 4px solid #e0e0e0;
-  border-top: 4px solid #4caf50;
+  border-top: 4px solid #ff9800;
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }
@@ -162,102 +402,92 @@ onMounted(() => {
   100% { transform: rotate(360deg); }
 }
 
-.table-container {
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+.loading-text {
+  margin-top: 15px;
+  color: #757575;
+  font-size: 1rem;
 }
 
-.agricultural-table {
-  width: 100%;
-  border-collapse: collapse;
+.error-icon {
+  font-size: 3rem;
+  color: #f44336;
+  margin-bottom: 15px;
 }
 
-.agricultural-table thead th {
-  background: linear-gradient(135deg, #388e3c 0%, #4caf50 100%);
+.error-text {
+  color: #757575;
+  font-size: 1rem;
+  margin-bottom: 20px;
+}
+
+.retry-btn {
+  padding: 10px 20px;
+  background: #ff9800;
   color: white;
-  padding: 16px 20px;
-  text-align: right;
-  font-weight: 600;
-  font-size: 0.95rem;
   border: none;
-}
-
-.agricultural-table tbody tr {
-  border-bottom: 1px solid #f0f0f0;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
   transition: all 0.3s ease;
 }
 
-.agricultural-table tbody tr:hover {
-  background-color: #f9fbe7;
+.retry-btn:hover {
+  background: #f57c00;
 }
 
-.agricultural-table tbody td {
-  padding: 16px 20px;
-  vertical-align: middle;
+.empty-icon {
+  font-size: 4rem;
+  color: #bdbdbd;
+  margin-bottom: 20px;
 }
 
-.user-cell {
-  width: 250px;
+.empty-state h4 {
+  color: #424242;
+  margin-bottom: 10px;
 }
 
-.user-info {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.user-details {
-  display: flex;
-  flex-direction: column;
-}
-
-.user-name {
-  font-weight: 600;
-  color: #212121;
-  font-size: 0.95rem;
-}
-
-.user-meta {
-  font-size: 0.8rem;
+.empty-state p {
   color: #757575;
 }
 
-.contact-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.9rem;
-    color: #424242;
+/* Requests Grid */
+.requests-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 25px;
 }
 
-.actions-menu {
-    display: flex;
-    gap: 5px;
+/* Responsive */
+@media (max-width: 1200px) {
+  .requests-grid {
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  }
 }
 
-.action-btn {
-    width: 32px;
-    height: 32px;
-    border-radius: 6px;
-    border: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-
-.view-btn { background: #e3f2fd; color: #1565c0; }
-.view-btn:hover { background: #bbdefb; }
-
-.role-badge {
-    display: inline-block;
-    padding: 6px 12px;
-    border-radius: 20px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    text-align: center;
-    min-width: 80px;
+@media (max-width: 768px) {
+  .header-content {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .filters-container {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .search-section {
+    flex-direction: column;
+  }
+  
+  .requests-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .stats-summary {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

@@ -35,7 +35,7 @@ class DashboardController extends Controller
             // إحصائيات المزادات
             $activeAuctions = Product::where('sales_method', 'auction')
                 ->where('status', 'approved')
-                ->where('auction_end_date', '>', now())
+                ->where('auction_end', '>', now())
                 ->count();
             
             // إحصائيات الطلبات

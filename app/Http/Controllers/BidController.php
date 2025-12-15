@@ -5,21 +5,30 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\Bid;
 use Illuminate\Http\Request;
-use Spatie\QueryBuilder\QueryBuilder;
-use Spatie\QueryBuilder\AllowedFilter;
+
 
 class BidController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $bids = QueryBuilder::for(Bid::class)
-            ->allowedFilters([
-                AllowedFilter::exact('product_id'),
-                AllowedFilter::exact('user_id'),
-            ])
-            ->allowedSorts(['amount', 'created_at'])
-            ->with(['user', 'product'])
-            ->paginate(20);
+        $query = Bid::with(['user', 'product']);
+
+        // Filter by product_id
+        if ($request->has('product_id')) {
+            $query->where('product_id', $request->product_id);
+        }
+
+        // Filter by user_id
+        if ($request->has('user_id')) {
+            $query->where('user_id', $request->user_id);
+        }
+
+        // Sort
+        $sortBy = $request->get('sort', 'created_at');
+        $sortOrder = $request->get('order', 'desc');
+        $query->orderBy($sortBy, $sortOrder);
+
+        $bids = $query->paginate(20);
 
         return response()->json($bids);
     }

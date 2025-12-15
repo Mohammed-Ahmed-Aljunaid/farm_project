@@ -5,23 +5,35 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\ConsultationRequest;
 use Illuminate\Http\Request;
-use Spatie\QueryBuilder\QueryBuilder;
-use Spatie\QueryBuilder\AllowedFilter;
+
 
 class ConsultationRequestController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $requests = QueryBuilder::for(ConsultationRequest::class)
-            ->allowedFilters([
-                'type',
-                'status',
-                AllowedFilter::exact('farmer_id'),
-                AllowedFilter::exact('consultant_id'),
-            ])
-            ->allowedSorts(['created_at'])
-            ->with(['farmer', 'consultant'])
-            ->paginate(10);
+        $query = ConsultationRequest::with(['farmer', 'consultant']);
+
+        // Filter by type
+        if ($request->has('type') && $request->type != '') {
+            $query->where('type', $request->type);
+        }
+
+        // Filter by status
+        if ($request->has('status') && $request->status != '') {
+            $query->where('status', $request->status);
+        }
+
+        // Filter by farmer_id
+        if ($request->has('farmer_id')) {
+            $query->where('farmer_id', $request->farmer_id);
+        }
+
+        // Filter by consultant_id
+        if ($request->has('consultant_id')) {
+            $query->where('consultant_id', $request->consultant_id);
+        }
+
+        $requests = $query->orderBy('created_at', 'desc')->paginate(10);
 
         return response()->json($requests);
     }

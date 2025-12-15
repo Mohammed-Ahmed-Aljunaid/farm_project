@@ -124,4 +124,30 @@ class AuctionController extends Controller
             'message' => 'Auction deleted successfully'
         ], 200);
     }
+
+    /**
+     * Get auction statistics
+     */
+    public function statistics()
+    {
+        $total = Product::where('sales_method', 'auction')->count();
+        $active = Product::where('sales_method', 'auction')
+            ->where('status', 'approved')
+            ->where('auction_start', '<=', now())
+            ->where('auction_end', '>', now())
+            ->count();
+        $ended = Product::where('sales_method', 'auction')
+            ->where('auction_end', '<=', now())
+            ->count();
+        $pending = Product::where('sales_method', 'auction')
+            ->where('status', 'pending')
+            ->count();
+
+        return response()->json([
+            'total' => $total,
+            'active' => $active,
+            'ended' => $ended,
+            'pending' => $pending
+        ]);
+    }
 }

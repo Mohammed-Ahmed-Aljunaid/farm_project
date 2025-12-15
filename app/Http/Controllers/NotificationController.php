@@ -5,22 +5,30 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\Notification;
 use Illuminate\Http\Request;
-use Spatie\QueryBuilder\QueryBuilder;
-use Spatie\QueryBuilder\AllowedFilter;
+
 
 class NotificationController extends Controller
 {
     public function index(Request $request)
     {
-        // Get notifications for current user only
-        $notifications = QueryBuilder::for(Notification::class)
-            ->where('user_id', $request->user()->id)
-            ->allowedFilters([
-                AllowedFilter::exact('is_read'),
-                'type'
-            ])
-            ->allowedSorts(['created_at'])
-            ->paginate(20);
+        $query = Notification::where('user_id', $request->user()->id);
+
+        // Filter by is_read
+        if ($request->has('is_read')) {
+            $query->where('is_read', $request->boolean('is_read'));
+        }
+
+        // Filter by type
+        if ($request->has('type') && $request->type != '') {
+            $query->where('type', $request->type);
+        }
+
+        // Sort
+        $sortBy = $request->get('sort', 'created_at');
+        $sortOrder = $request->get('order', 'desc');
+        $query->orderBy($sortBy, $sortOrder);
+
+        $notifications = $query->paginate(20);
 
         return response()->json($notifications);
     }

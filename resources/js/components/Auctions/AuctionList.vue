@@ -403,7 +403,7 @@
 
       const loadStatistics = async () => {
         try {
-          await auctionsStore.fetchAuctionStatistics()
+          await auctionsStore.fetchStatistics()
         } catch (error) {
           console.error('خطأ في تحميل الإحصائيات:', error)
         }

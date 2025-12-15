@@ -20,14 +20,9 @@ import UserList from '../components/Users/UserList.vue';
 import UserDetails from '../components/Users/UserDetails.vue';
 import UserForm from '../components/Users/UserForm.vue';
 
-// استيراد المكونات - Farmers
-import FarmerList from '../components/Farmers/FarmerList.vue';
-import FarmerForm from '../components/Farmers/FarmerForm.vue';
-import FarmerDetails from '../components/Farmers/FarmerDetails.vue';
 
-// استيراد المكونات - Eval Requests
-import EvalRequestList from '../components/EvalRequests/EvalRequestList.vue';
-import EvalRequestForm from '../components/EvalRequests/EvalRequestForm.vue';
+
+
 
 // استيراد المكونات - Consultant Reports
 import ReportList from '../components/ConsultantReports/ReportList.vue';
@@ -37,9 +32,7 @@ import ReportForm from '../components/ConsultantReports/ReportForm.vue';
 import AuctionList from '../components/Auctions/AuctionList.vue';
 import AuctionForm from '../components/Auctions/AuctionForm.vue';
 
-// استيراد المكونات - Logistics
-import LogisticsList from '../components/Logistics/LogisticsList.vue';
-import LogisticsForm from '../components/Logistics/LogisticsForm.vue';
+
 
 // تعريف المسارات
 const routes = [
@@ -67,6 +60,12 @@ const routes = [
     name: 'reset-password',
     component: ResetPassword,
     meta: { guest: true }
+  },
+  {
+    path: '/profile',
+    name: 'profile',
+    component: UserProfile,
+    meta: { requiresAuth: true }
   },
   {
     path: '/profile/:id',
@@ -109,59 +108,7 @@ const routes = [
     meta: { requiresAuth: true, role: 'admin' }
   },
 
-  // مسارات المزارعين
-  {
-    path: '/farmers',
-    name: 'farmers.index',
-    component: FarmerList,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/farmers/create',
-    name: 'farmers.create',
-    component: FarmerForm,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/farmers/:id/edit',
-    name: 'farmers.edit',
-    component: FarmerForm,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/farmers/:id',
-    name: 'farmers.show',
-    component: FarmerDetails,
-    meta: { requiresAuth: true }
-  },
 
-
-
-  // مسارات طلبات التقييم
-  {
-    path: '/eval-requests',
-    name: 'eval-requests.index',
-    component: EvalRequestList,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/eval-requests/create',
-    name: 'eval-requests.create',
-    component: EvalRequestForm,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/eval-requests/:id/edit',
-    name: 'eval-requests.edit',
-    component: EvalRequestForm,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/eval-requests/:id',
-    name: 'eval-requests.show',
-    component: () => import('../components/EvalRequests/EvalRequestDetails.vue'),
-    meta: { requiresAuth: true }
-  },
 
   // مسارات تقارير الاستشاريين
   {
@@ -215,31 +162,6 @@ const routes = [
     meta: { requiresAuth: true }
   },
 
-  // مسارات الخدمات اللوجستية
-  {
-    path: '/logistics',
-    name: 'logistics.index',
-    component: LogisticsList,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/logistics/create',
-    name: 'logistics.create',
-    component: LogisticsForm,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/logistics/:id/edit',
-    name: 'logistics.edit',
-    component: LogisticsForm,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/logistics/:id',
-    name: 'logistics.show',
-    component: () => import('../components/Logistics/LogisticsDetails.vue'),
-    meta: { requiresAuth: true }
-  },
 
   // مسارات الإدارة الجديدة (Agricultural Theme) - للمديرين فقط
   {

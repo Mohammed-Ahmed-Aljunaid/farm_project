@@ -12,22 +12,14 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label for="eval_request_id">طلب التقييم *</label>
-            <select
+            <label for="eval_request_id">رقم طلب التقييم (اختياري)</label>
+            <input
+              type="text"
               id="eval_request_id"
               v-model="form.eval_request_id"
-              required
               :class="{ 'error': errors.eval_request_id }"
-            >
-              <option value="">اختر طلب التقييم</option>
-              <option
-                v-for="request in evalRequests"
-                :key="request.id"
-                :value="request.id"
-              >
-                {{ request.farm_name }} - {{ request.evaluation_type }}
-              </option>
-            </select>
+              placeholder="أدخل رقم طلب التقييم إن وجد"
+            />
             <span v-if="errors.eval_request_id" class="error-message">{{ errors.eval_request_id }}</span>
           </div>
 
@@ -230,7 +222,6 @@
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useConsultantReportsStore } from '@/stores/consultantReports';
-import { useEvalRequestsStore } from '@/stores/evalRequests';
 
 export default {
   name: 'ReportForm',
@@ -239,7 +230,6 @@ export default {
     const route = useRoute();
     const router = useRouter();
     const reportsStore = useConsultantReportsStore();
-    const evalRequestsStore = useEvalRequestsStore();
 
     const loading = ref(false);
     const errors = ref({});
@@ -273,49 +263,30 @@ export default {
 
     // تحميل البيانات المطلوبة
     const loadData = async () => {
-  try {
-    // تحميل طلبات التقييم المتاحة
-    await evalRequestsStore.fetchEvalRequests();
-
-    // التحقق من هيكلة evalRequests وضمان أننا نتعامل مع مصفوفة
-    let requests = evalRequestsStore.evalRequests;
-    // إذا كان كائنًا يحتوي على data كمصفوفة
-    if (requests && requests.data && Array.isArray(requests.data)) {
-      requests = requests.data;
-    } else if (!Array.isArray(requests)) {
-      // إذا لم يكن مصفوفة ولا كائنًا به data، نستخدم مصفوفة فارغة
-      console.error('evalRequests is not an array:', requests);
-      requests = [];
-    }
-
-    // الآن requests إما مصفوفة أو مصفوفة فارغة
-    evalRequests.value = requests.filter(req =>
-      req.status === 'approved' || req.status === 'in_progress'
-    );
-
-    // تحميل بيانات التقرير للتعديل
-    if (isEditMode.value) {
-      const report = await reportsStore.getReport(route.params.id);
-      Object.assign(form, {
-        eval_request_id: report.eval_request_id,
-        title: report.title,
-        summary: report.summary,
-        findings: report.findings,
-        recommendations: report.recommendations,
-        additional_notes: report.additional_notes || '',
-        overall_assessment: report.overall_assessment,
-        priority_level: report.priority_level,
-        estimated_cost: report.estimated_cost || '',
-        implementation_timeline: report.implementation_timeline || '',
-        report_date: report.report_date,
-        requires_followup: report.requires_followup || false,
-        followup_date: report.followup_date || ''
-      });
-    }
-  } catch (error) {
-    console.error('خطأ في تحميل البيانات:', error);
-  }
-};
+      try {
+        // تحميل بيانات التقرير للتعديل
+        if (isEditMode.value) {
+          const report = await reportsStore.getReport(route.params.id);
+          Object.assign(form, {
+            eval_request_id: report.eval_request_id || '',
+            title: report.title,
+            summary: report.summary,
+            findings: report.findings,
+            recommendations: report.recommendations,
+            additional_notes: report.additional_notes || '',
+            overall_assessment: report.overall_assessment,
+            priority_level: report.priority_level,
+            estimated_cost: report.estimated_cost || '',
+            implementation_timeline: report.implementation_timeline || '',
+            report_date: report.report_date,
+            requires_followup: report.requires_followup || false,
+            followup_date: report.followup_date || ''
+          });
+        }
+      } catch (error) {
+        console.error('خطأ في تحميل البيانات:', error);
+      }
+    };
     // إرسال النموذج
     const submitForm = async () => {
       loading.value = true;

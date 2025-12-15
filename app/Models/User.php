@@ -50,6 +50,26 @@ class User extends Authenticatable implements MustVerifyEmail, HasMedia
         'is_active' => 'boolean',
     ];
 
+    /**
+     * Bootstrap the model and its traits.
+     * 
+     * هذا الـ method يتم تنفيذه تلقائياً عند تحميل الـ Model
+     * نستخدمه لتعيين دور Spatie تلقائياً عند إنشاء مستخدم جديد
+     */
+    protected static function boot()
+    {
+        parent::boot();
+
+        // عند إنشاء مستخدم جديد، نعين له دور Spatie تلقائياً
+        static::created(function ($user) {
+            // التحقق من وجود حقل role
+            if ($user->role) {
+                // تعيين دور Spatie بناءً على حقل role في قاعدة البيانات
+                $user->assignRole($user->role);
+            }
+        });
+    }
+
     // Relationships
     
     public function products()

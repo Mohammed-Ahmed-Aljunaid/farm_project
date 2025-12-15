@@ -26,6 +26,8 @@ return new class extends Migration
             // Sales Logic
             $table->string('sales_method'); // 'store' or 'auction'
             $table->string('status')->default('pending'); // pending, approved, rejected
+            $table->timestamp('admin_approval_date')->nullable();
+            $table->text('rejection_reason')->nullable();
             
             // Store Specific
             $table->decimal('price', 10, 2)->nullable();

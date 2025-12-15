@@ -12,12 +12,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('orders', function (Blueprint $table) {
+            $table->id();
             $table->foreignId('buyer_id')->constrained('users')->onDelete('cascade');
             $table->foreignId('product_id')->constrained('products')->onDelete('cascade');
             
             $table->decimal('quantity', 10, 2);
             $table->decimal('total_price', 10, 2);
             $table->string('status')->default('pending'); // pending, processing, completed, cancelled
+            $table->string('delivery_method')->default('logistics'); // logistics, pickup
+            $table->boolean('contact_seller')->default(false);
             
             $table->timestamps();
         });

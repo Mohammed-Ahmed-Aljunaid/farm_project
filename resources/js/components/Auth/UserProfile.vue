@@ -40,8 +40,8 @@
             <div class="profile-title">
               <h2>{{ user ? user.name : '...' }}</h2>
               <div class="profile-meta">
-                <span v-if="user" class="role-badge" :class="getRoleClass(user.role)">
-                  {{ getRoleLabel(user.role) }}
+                <span v-if="user" class="role-badge" :class="getRoleClass(user.user_type || user.role)">
+                  {{ getRoleLabel(user.user_type || user.role) }}
                 </span>
                 <span class="status-indicator">
                   <div class="status-dot" :class="{ active: user.is_active }"></div>
@@ -98,14 +98,14 @@
                   <label class="detail-label">المدينة</label>
                   <div class="detail-value">
                     <i class="fas fa-city"></i>
-                    <span>{{ user ? user.city : '...' }}</span>
+                    <span>{{ user ? (user.governorate || user.city || 'غير محدد') : '...' }}</span>
                   </div>
                 </div>
                 <div class="detail-item">
                   <label class="detail-label">العنوان التفصيلي</label>
                   <div class="detail-value">
                     <i class="fas fa-home"></i>
-                    <span>{{ user ? user.address : '...' }}</span>
+                    <span>{{ user ? (user.region || user.address || 'غير محدد') : '...' }}</span>
                   </div>
                 </div>
               </div>
@@ -276,10 +276,14 @@ const fetchUserProfile = async () => {
       response = await usersStore.fetchUser(route.params.id);
       user.value = response.data;
     } else {
-      // دائماً قم بجلب بيانات المستخدم الحالي الكاملة من الـ API
-      response = await authStore.fetchUserProfile();
-      // تصحيح: البيانات تأتي داخل مفتاح 'user' في الاستجابة
-      user.value = response.data.user;
+      // استخدام بيانات المستخدم الحالي من authStore مباشرة
+      if (authStore.user) {
+        user.value = authStore.user;
+      } else {
+        // إذا لم تكن البيانات موجودة، جلبها من API
+        await authStore.fetchUser();
+        user.value = authStore.user;
+      }
     }
   } catch (err) {
     error.value = 'فشل في تحميل بيانات الملف الشخصي';
