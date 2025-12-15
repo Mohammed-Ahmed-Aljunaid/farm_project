@@ -299,7 +299,7 @@ onMounted(() => {
   padding: 10px 15px;
   background: #fff3e0;
   color: #f57c00;
-  border: 2px solid #ffb74d;
+  border: 2px solid #f57c00;
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.3s ease;

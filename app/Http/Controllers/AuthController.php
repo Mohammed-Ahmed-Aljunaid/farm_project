@@ -64,9 +64,9 @@ class AuthController extends Controller
             'city' => 'required|string',
             'address' => 'required|string',
             'national_id' => 'nullable|unique:users',
-            'role' => 'required|in:admin,consultant,farmer,buyer', // تغيير user إلى buyer
-            'user_type' => 'nullable|in:individual,institution', // للبائع/المزارع
-            'buyer_type' => 'nullable|in:domestic,international', // للمشتري
+            'role' => 'required|in:admin,consultant,farmer,buyer',
+            'user_type' => 'nullable|in:individual,institution',
+            'buyer_type' => 'nullable|in:domestic,international',
             'institution_name' => 'nullable|string|max:255',
         ]);
 

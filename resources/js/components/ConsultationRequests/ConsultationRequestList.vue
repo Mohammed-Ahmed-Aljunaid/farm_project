@@ -348,7 +348,7 @@ export default {
 
     const fetchConsultants = async () => {
       try {
-        const response = await axios.get('/api/users?user_type=consultant');
+        const response = await axios.get('/api/users?role=consultant');
         consultants.value = response.data.data || response.data;
       } catch (err) {
         console.error('Error fetching consultants:', err);
