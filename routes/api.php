@@ -65,7 +65,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('orders/{id}/cancel', [\App\Http\Controllers\OrderController::class, 'cancel']);
         
         // الاستشارات (طلب استشارة)
-        Route::post('consultation-requests', [\App\Http\Controllers\ConsultationRequestController::class, 'create']);
+        Route::post('consultation-requests', [\App\Http\Controllers\ConsultationRequestController::class, 'store']);
         Route::get('consultation-requests/my-consultations', [\App\Http\Controllers\ConsultationRequestController::class, 'myConsultations']);
     });
     

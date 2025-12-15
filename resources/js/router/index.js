@@ -108,6 +108,13 @@ const routes = [
     meta: { requiresAuth: true, role: 'admin' }
   },
 
+  // مسارات طلبات الاستشارة
+  {
+    path: '/consultation-requests',
+    name: 'consultation-requests',
+    component: () => import('../components/ConsultationRequests/ConsultationRequestList.vue'),
+    meta: { requiresAuth: true, role: 'admin' }
+  },
 
 
   // مسارات تقارير الاستشاريين

@@ -30,6 +30,11 @@ class UserController extends Controller
             $query->where('role', $request->role);
         }
 
+        // الفلترة حسب نوع المستخدم
+        if ($request->has('user_type') && $request->user_type) {
+            $query->where('user_type', $request->user_type);
+        }
+
         // الفلترة حسب الحالة
         if ($request->has('is_active') && $request->is_active !== '') {
             $query->where('is_active', $request->is_active);

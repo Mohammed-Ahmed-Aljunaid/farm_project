@@ -61,6 +61,14 @@
               <span>طلبات النقل</span>
             </router-link>
           </li>
+
+          <!-- طلبات الاستشارة (للمديرين فقط) -->
+          <li class="nav-item" v-if="userRole === 'admin'">
+            <router-link to="/consultation-requests" class="nav-link">
+              <i class="fas fa-clipboard-list"></i>
+              <span>طلبات الاستشارة</span>
+            </router-link>
+          </li>
         </ul>
       </div>
       <div class="sidebar-footer">
