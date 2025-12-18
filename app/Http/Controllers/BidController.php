@@ -45,28 +45,116 @@ class BidController extends Controller
 
         $product = \App\Models\Product::findOrFail($validated['product_id']);
 
+        // التحقق من أن المنتج مزاد
         if ($product->sales_method !== 'auction') {
-            return response()->json(['message' => 'This product is not for auction'], 400);
+            return response()->json(['message' => 'هذا المنتج ليس مزاداً'], 400);
         }
 
-        // Prevent self-bidding
+        // التحقق من أن المنتج معتمد
+        if ($product->status !== 'approved') {
+            return response()->json(['message' => 'هذا المزاد غير نشط'], 400);
+        }
+
+        // التحقق من أن المزاد نشط (ضمن الوقت المحدد)
+        $now = now();
+        
+        if ($now < $product->auction_start) {
+            return response()->json([
+                'message' => 'المزاد لم يبدأ بعد',
+                'auction_start' => $product->auction_start->format('Y-m-d H:i:s')
+            ], 400);
+        }
+        
+        if ($now > $product->auction_end) {
+            return response()->json([
+                'message' => 'المزاد انتهى',
+                'auction_end' => $product->auction_end->format('Y-m-d H:i:s')
+            ], 400);
+        }
+
+        // منع المزايدة على المنتج الخاص بك
         if ($product->seller_id == $request->user()->id) {
-            return response()->json(['message' => 'You cannot bid on your own product'], 403);
+            return response()->json(['message' => 'لا يمكنك المزايدة على منتجك الخاص'], 403);
         }
 
-        // Check if bid is higher than current max bid (simple check)
-        $highestBid = $product->bids()->max('amount') ?? $product->min_bid;
-        if ($validated['amount'] <= $highestBid) {
-             return response()->json(['message' => 'Bid must be higher than current highest bid: ' . $highestBid], 422);
+        // التحقق من الحد الأدنى للمزايدة
+        if ($validated['amount'] < $product->min_bid) {
+            return response()->json([
+                'message' => 'المبلغ أقل من الحد الأدنى للمزايدة',
+                'min_bid' => $product->min_bid,
+                'your_bid' => $validated['amount']
+            ], 400);
         }
 
+        // التحقق من آخر مزايدة
+        $lastBid = Bid::where('product_id', $product->id)
+            ->orderBy('amount', 'desc')
+            ->first();
+
+        if ($lastBid && $validated['amount'] <= $lastBid->amount) {
+            return response()->json([
+                'message' => 'يجب أن يكون المبلغ أكبر من آخر مزايدة',
+                'last_bid' => $lastBid->amount,
+                'your_bid' => $validated['amount'],
+                'minimum_required' => $lastBid->amount + 1
+            ], 400);
+        }
+
+        // إنشاء المزايدة
         $bid = Bid::create([
-            'user_id' => $request->user()->id,
+            'buyer_id' => $request->user()->id,
             'product_id' => $validated['product_id'],
             'amount' => $validated['amount']
         ]);
 
-        return response()->json(['message' => 'Bid placed successfully', 'bid' => $bid], 201);
+        // إرسال إشعار للبائع
+        \App\Models\Notification::create([
+            'user_id' => $product->seller_id,
+            'type' => 'new_bid',
+            'title' => 'مزايدة جديدة',
+            'message' => "مزايدة جديدة على {$product->name} بمبلغ {$validated['amount']} ريال",
+            'data' => json_encode([
+                'product_id' => $product->id,
+                'bid_id' => $bid->id,
+                'amount' => $validated['amount']
+            ])
+        ]);
+
+        // إرسال إشعار للمزايد
+        \App\Models\Notification::create([
+            'user_id' => $request->user()->id,
+            'type' => 'bid_placed',
+            'title' => 'تم تقديم مزايدتك',
+            'message' => "تم تقديم مزايدتك على {$product->name} بمبلغ {$validated['amount']} ريال بنجاح",
+            'data' => json_encode([
+                'product_id' => $product->id,
+                'bid_id' => $bid->id
+            ])
+        ]);
+
+        // إشعار للمزايدين السابقين (اختياري)
+        $previousBidders = Bid::where('product_id', $product->id)
+            ->where('buyer_id', '!=', $request->user()->id)
+            ->distinct('buyer_id')
+            ->pluck('buyer_id');
+
+        foreach ($previousBidders as $bidderId) {
+            \App\Models\Notification::create([
+                'user_id' => $bidderId,
+                'type' => 'outbid',
+                'title' => 'تم تجاوز مزايدتك',
+                'message' => "تم تجاوز مزايدتك على {$product->name}. المزايدة الجديدة: {$validated['amount']} ريال",
+                'data' => json_encode([
+                    'product_id' => $product->id,
+                    'new_bid_amount' => $validated['amount']
+                ])
+            ]);
+        }
+
+        return response()->json([
+            'message' => 'تم إضافة المزايدة بنجاح',
+            'bid' => $bid->load(['buyer', 'product'])
+        ], 201);
     }
 
     /**

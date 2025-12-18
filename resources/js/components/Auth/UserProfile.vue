@@ -44,8 +44,8 @@
                   {{ getRoleLabel(user.user_type || user.role) }}
                 </span>
                 <span class="status-indicator">
-                  <div class="status-dot" :class="{ active: user.is_active }"></div>
-                  <span>{{ user.is_active ? 'نشط' : 'غير نشط' }}</span>
+                  <div class="status-dot" :class="{ active: user?.is_active }"></div>
+                  <span>{{ user?.is_active ? 'نشط' : 'غير نشط' }}</span>
                 </span>
               </div>
             </div>

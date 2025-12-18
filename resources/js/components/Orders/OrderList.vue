@@ -101,6 +101,54 @@
           :order="order"
         />
       </div>
+
+      <!-- Pagination -->
+      <div v-if="pagination && pagination.last_page > 1" class="pagination-container">
+        <div class="pagination">
+          <button 
+            class="pagination-btn" 
+            @click="changePage(1)" 
+            :disabled="currentPage === 1"
+          >
+            <i class="fas fa-angle-double-right"></i>
+          </button>
+          <button 
+            class="pagination-btn" 
+            @click="changePage(currentPage - 1)" 
+            :disabled="currentPage === 1"
+          >
+            <i class="fas fa-angle-right"></i>
+          </button>
+          
+          <button 
+            v-for="page in getVisiblePages()" 
+            :key="page" 
+            class="pagination-btn" 
+            :class="{ active: page === currentPage }"
+            @click="changePage(page)"
+          >
+            {{ page }}
+          </button>
+          
+          <button 
+            class="pagination-btn" 
+            @click="changePage(currentPage + 1)" 
+            :disabled="currentPage === pagination.last_page"
+          >
+            <i class="fas fa-angle-left"></i>
+          </button>
+          <button 
+            class="pagination-btn" 
+            @click="changePage(pagination.last_page)" 
+            :disabled="currentPage === pagination.last_page"
+          >
+            <i class="fas fa-angle-double-left"></i>
+          </button>
+        </div>
+        <div class="pagination-info">
+          صفحة {{ currentPage }} من {{ pagination.last_page }} ({{ pagination.total }} طلب)
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -112,6 +160,8 @@ import OrderCard from './OrderCard.vue';
 
 const ordersStore = useOrdersStore();
 const statusFilter = ref('');
+const pagination = ref(null);
+const currentPage = ref(1);
 
 const orders = computed(() => ordersStore.allOrders);
 const loading = computed(() => ordersStore.isLoading);
@@ -135,10 +185,65 @@ const totalRevenue = computed(() => {
     .toFixed(2);
 });
 
-const fetchOrders = () => {
-  ordersStore.fetchOrders({
-    status: statusFilter.value
-  });
+const fetchOrders = async () => {
+  try {
+    const response = await ordersStore.fetchOrders({
+      status: statusFilter.value,
+      page: currentPage.value
+    });
+    
+    // Update pagination from response
+    if (response && response.meta) {
+      pagination.value = {
+        current_page: response.meta.current_page,
+        last_page: response.meta.last_page,
+        per_page: response.meta.per_page,
+        total: response.meta.total
+      };
+    }
+  } catch (err) {
+    console.error('Error fetching orders:', err);
+  }
+};
+
+const changePage = (page) => {
+  if (page >= 1 && pagination.value && page <= pagination.value.last_page) {
+    currentPage.value = page;
+    fetchOrders();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+};
+
+const getVisiblePages = () => {
+  if (!pagination.value) return [];
+  
+  const pages = [];
+  const total = pagination.value.last_page;
+  const current = currentPage.value;
+  
+  if (total <= 7) {
+    for (let i = 1; i <= total; i++) {
+      pages.push(i);
+    }
+  } else {
+    if (current <= 4) {
+      for (let i = 1; i <= 5; i++) pages.push(i);
+      pages.push('...');
+      pages.push(total);
+    } else if (current >= total - 3) {
+      pages.push(1);
+      pages.push('...');
+      for (let i = total - 4; i <= total; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      pages.push('...');
+      for (let i = current - 1; i <= current + 1; i++) pages.push(i);
+      pages.push('...');
+      pages.push(total);
+    }
+  }
+  
+  return pages;
 };
 
 onMounted(() => {
@@ -459,5 +564,56 @@ onMounted(() => {
   .stats-summary {
     grid-template-columns: 1fr;
   }
+}
+
+/* Pagination */
+.pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  background: #e3f2fd;
+  border-top: 2px solid #bbdefb;
+  margin-top: 25px;
+}
+
+.pagination {
+  display: flex;
+  gap: 8px;
+}
+
+.pagination-btn {
+  padding: 8px 12px;
+  border: 2px solid #e0e0e0;
+  background: white;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-weight: 600;
+  color: #424242;
+  min-width: 40px;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  border-color: #2196f3;
+  background: #e3f2fd;
+  transform: translateY(-2px);
+}
+
+.pagination-btn.active {
+  background: linear-gradient(135deg, #2196f3 0%, #42a5f5 100%);
+  color: white;
+  border-color: #2196f3;
+}
+
+.pagination-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination-info {
+  color: #616161;
+  font-size: 0.9rem;
+  font-weight: 500;
 }
 </style>

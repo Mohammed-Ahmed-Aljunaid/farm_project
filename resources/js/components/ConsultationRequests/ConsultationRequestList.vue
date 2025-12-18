@@ -191,6 +191,26 @@
             </tr>
           </tbody>
         </table>
+
+        <!-- Pagination -->
+        <div v-if="pagination && pagination.last_page > 1" class="pagination-container">
+          <div class="pagination">
+            <button class="pagination-btn" @click="changePage(pagination.current_page - 1)" :disabled="pagination.current_page === 1">
+              <i class="fas fa-chevron-right"></i>
+            </button>
+            <button v-for="page in getVisiblePages()" :key="page" class="pagination-btn" :class="{ active: page === pagination.current_page }" @click="changePage(page)">
+              {{ page }}
+            </button>
+            <button class="pagination-btn" @click="changePage(pagination.current_page + 1)" :disabled="pagination.current_page === pagination.last_page">
+              <i class="fas fa-chevron-left"></i>
+            </button>
+          </div>
+          <div class="pagination-info">
+            عرض {{ ((pagination.current_page - 1) * pagination.per_page) + 1 }} - 
+            {{ Math.min(pagination.current_page * pagination.per_page, pagination.total) }} 
+            من {{ pagination.total }} طلب
+          </div>
+        </div>
       </div>
 
       <!-- No Data -->
@@ -309,6 +329,8 @@ export default {
     const consultants = ref([]);
     const loading = ref(false);
     const error = ref(null);
+    const pagination = ref(null);
+    const currentPage = ref(1);
 
     // Computed
     const filteredRequests = computed(() => {
@@ -340,7 +362,18 @@ export default {
     // Methods
     const fetchRequests = async () => {
       try {
-        await store.fetchConsultationRequests(filters.value);
+        const params = {
+          ...filters.value,
+          page: currentPage.value
+        };
+        const response = await store.fetchConsultationRequests(params);
+        
+        pagination.value = {
+          current_page: response.current_page || 1,
+          last_page: response.last_page || 1,
+          per_page: response.per_page || 15,
+          total: response.total || store.consultationRequests.length
+        };
       } catch (err) {
         error.value = 'فشل في تحميل الطلبات';
       }
@@ -411,7 +444,28 @@ export default {
     const resetFilters = () => {
       filters.value = { status: '', type: '' };
       searchQuery.value = '';
+      currentPage.value = 1;
       fetchRequests();
+    };
+
+    const changePage = (page) => {
+      if (page >= 1 && page <= (pagination.value?.last_page || 1)) {
+        currentPage.value = page;
+        fetchRequests();
+      }
+    };
+
+    const getVisiblePages = () => {
+      if (!pagination.value) return [];
+      const current = pagination.value.current_page;
+      const total = pagination.value.last_page;
+      const pages = [];
+      const start = Math.max(1, current - 2);
+      const end = Math.min(total, current + 2);
+      for (let i = start; i <= end; i++) {
+        pages.push(i);
+      }
+      return pages;
     };
 
     const getTypeLabel = (type) => {
@@ -443,6 +497,9 @@ export default {
     };
 
     const formatDetails = (details) => {
+      if (!details) return 'لا توجد تفاصيل';
+      
+      // If details is a string, try to parse it
       if (typeof details === 'string') {
         try {
           details = JSON.parse(details);
@@ -450,7 +507,28 @@ export default {
           return details;
         }
       }
-      return JSON.stringify(details, null, 2);
+      
+      // If details is an object, format it nicely
+      if (typeof details === 'object') {
+        const lines = [];
+        
+        if (details.crop_type) lines.push(`نوع المحصول: ${details.crop_type}`);
+        if (details.problem_description) lines.push(`وصف المشكلة: ${details.problem_description}`);
+        if (details.farm_size) lines.push(`حجم المزرعة: ${details.farm_size}`);
+        if (details.location) lines.push(`الموقع: ${details.location}`);
+        
+        // Add any other fields that might exist
+        for (const [key, value] of Object.entries(details)) {
+          if (!['crop_type', 'problem_description', 'farm_size', 'location'].includes(key)) {
+            const arabicKey = key.replace(/_/g, ' ');
+            lines.push(`${arabicKey}: ${value}`);
+          }
+        }
+        
+        return lines.length > 0 ? lines.join('\n') : 'لا توجد تفاصيل';
+      }
+      
+      return String(details);
     };
 
     onMounted(() => {
@@ -466,6 +544,7 @@ export default {
       loading: computed(() => store.loading),
       error: computed(() => store.error),
       filteredRequests,
+      pagination,
       pendingCount,
       inProgressCount,
       completedCount,
@@ -477,6 +556,8 @@ export default {
       viewDetails,
       closeModal,
       resetFilters,
+      changePage,
+      getVisiblePages,
       getTypeLabel,
       getStatusLabel,
       formatDate,
@@ -981,21 +1062,6 @@ export default {
 
 .report-item h5 {
   color: #2e7d32;
-  margin: 0;
-  font-size: 1.1rem;
-}
-
-.report-text,
-.recommendations-text {
-  background: white;
-  padding: 15px;
-  border-radius: 8px;
-  line-height: 1.8;
-  white-space: pre-wrap;
-}
-
-.modal-footer {
-  padding: 20px 25px;
   border-top: 1px solid #e0e0e0;
   display: flex;
   justify-content: flex-end;
@@ -1003,6 +1069,56 @@ export default {
 
 .text-muted {
   color: #9e9e9e;
+}
+
+/* Pagination */
+.pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  background: #f9fbe7;
+  border-top: 2px solid #e8f5e9;
+}
+
+.pagination {
+  display: flex;
+  gap: 8px;
+}
+
+.pagination-btn {
+  padding: 8px 12px;
+  border: 2px solid #e0e0e0;
+  background: white;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-weight: 600;
+  color: #424242;
+  min-width: 40px;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  border-color: #4caf50;
+  background: #f1f8e9;
+  transform: translateY(-2px);
+}
+
+.pagination-btn.active {
+  background: linear-gradient(135deg, #4caf50 0%, #8bc34a 100%);
+  color: white;
+  border-color: #4caf50;
+}
+
+.pagination-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination-info {
+  color: #616161;
+  font-size: 0.9rem;
+  font-weight: 500;
 }
 
 /* Responsive */

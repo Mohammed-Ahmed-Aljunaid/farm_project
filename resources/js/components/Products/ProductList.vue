@@ -117,6 +117,54 @@
           @reject="openRejectDialog"
         />
       </div>
+
+      <!-- Pagination -->
+      <div v-if="pagination && pagination.last_page > 1" class="pagination-container">
+        <div class="pagination">
+          <button 
+            class="pagination-btn" 
+            @click="changePage(1)" 
+            :disabled="currentPage === 1"
+          >
+            <i class="fas fa-angle-double-right"></i>
+          </button>
+          <button 
+            class="pagination-btn" 
+            @click="changePage(currentPage - 1)" 
+            :disabled="currentPage === 1"
+          >
+            <i class="fas fa-angle-right"></i>
+          </button>
+          
+          <button 
+            v-for="page in getVisiblePages()" 
+            :key="page" 
+            class="pagination-btn" 
+            :class="{ active: page === currentPage }"
+            @click="changePage(page)"
+          >
+            {{ page }}
+          </button>
+          
+          <button 
+            class="pagination-btn" 
+            @click="changePage(currentPage + 1)" 
+            :disabled="currentPage === pagination.last_page"
+          >
+            <i class="fas fa-angle-left"></i>
+          </button>
+          <button 
+            class="pagination-btn" 
+            @click="changePage(pagination.last_page)" 
+            :disabled="currentPage === pagination.last_page"
+          >
+            <i class="fas fa-angle-double-left"></i>
+          </button>
+        </div>
+        <div class="pagination-info">
+          صفحة {{ currentPage }} من {{ pagination.last_page }} ({{ pagination.total }} منتج)
+        </div>
+      </div>
     </div>
 
     <!-- Reject Dialog -->
@@ -140,6 +188,8 @@ const searchQuery = ref('');
 const statusFilter = ref('pending'); // Default to pending
 const typeFilter = ref('');
 const selectedProduct = ref(null);
+const pagination = ref(null);
+const currentPage = ref(1);
 
 // Computed properties from store
 const products = computed(() => productsStore.allProducts);
@@ -157,12 +207,67 @@ const rejectedCount = computed(() =>
   products.value.filter(p => p.status === 'rejected').length
 );
 
-const fetchProducts = () => {
-  productsStore.fetchProducts({
-    search: searchQuery.value,
-    status: statusFilter.value,
-    type: typeFilter.value
-  });
+const fetchProducts = async () => {
+  try {
+    const response = await productsStore.fetchProducts({
+      search: searchQuery.value,
+      status: statusFilter.value,
+      type: typeFilter.value,
+      page: currentPage.value
+    });
+    
+    // Update pagination from response
+    if (response && response.meta) {
+      pagination.value = {
+        current_page: response.meta.current_page,
+        last_page: response.meta.last_page,
+        per_page: response.meta.per_page,
+        total: response.meta.total
+      };
+    }
+  } catch (err) {
+    console.error('Error fetching products:', err);
+  }
+};
+
+const changePage = (page) => {
+  if (page >= 1 && pagination.value && page <= pagination.value.last_page) {
+    currentPage.value = page;
+    fetchProducts();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+};
+
+const getVisiblePages = () => {
+  if (!pagination.value) return [];
+  
+  const pages = [];
+  const total = pagination.value.last_page;
+  const current = currentPage.value;
+  
+  if (total <= 7) {
+    for (let i = 1; i <= total; i++) {
+      pages.push(i);
+    }
+  } else {
+    if (current <= 4) {
+      for (let i = 1; i <= 5; i++) pages.push(i);
+      pages.push('...');
+      pages.push(total);
+    } else if (current >= total - 3) {
+      pages.push(1);
+      pages.push('...');
+      for (let i = total - 4; i <= total; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      pages.push('...');
+      for (let i = current - 1; i <= current + 1; i++) pages.push(i);
+      pages.push('...');
+      pages.push(total);
+    }
+  }
+  
+  return pages;
 };
 
 const handleApprove = async (productId) => {
@@ -574,5 +679,56 @@ onMounted(() => {
   .stats-summary {
     grid-template-columns: 1fr;
   }
+}
+
+/* Pagination */
+.pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  background: #f9fbe7;
+  border-top: 2px solid #e8f5e9;
+  margin-top: 25px;
+}
+
+.pagination {
+  display: flex;
+  gap: 8px;
+}
+
+.pagination-btn {
+  padding: 8px 12px;
+  border: 2px solid #e0e0e0;
+  background: white;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-weight: 600;
+  color: #424242;
+  min-width: 40px;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  border-color: #4caf50;
+  background: #f1f8e9;
+  transform: translateY(-2px);
+}
+
+.pagination-btn.active {
+  background: linear-gradient(135deg, #4caf50 0%, #8bc34a 100%);
+  color: white;
+  border-color: #4caf50;
+}
+
+.pagination-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination-info {
+  color: #616161;
+  font-size: 0.9rem;
+  font-weight: 500;
 }
 </style>

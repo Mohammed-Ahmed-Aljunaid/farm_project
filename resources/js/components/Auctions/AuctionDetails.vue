@@ -5,13 +5,13 @@
           <div class="title-section">
             <i class="fas fa-gavel agricultural-icon"></i>
             <h3 class="card-title">تفاصيل المزاد</h3>
-            <div class="auction-status">
+            <div class="auction-status" v-if="auction">
               <span class="status-badge" :class="auction.status">
                 {{ getStatusLabel(auction.status) }}
               </span>
             </div>
           </div>
-          <div class="header-actions">
+          <div class="header-actions" v-if="auction">
             <router-link :to="`/auctions/${auction.id}/edit`"
                         class="agricultural-btn primary-btn"
                         v-if="canEdit">

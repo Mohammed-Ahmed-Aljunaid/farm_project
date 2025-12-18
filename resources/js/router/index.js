@@ -22,12 +22,6 @@ import UserForm from '../components/Users/UserForm.vue';
 
 
 
-
-
-// استيراد المكونات - Consultant Reports
-import ReportList from '../components/ConsultantReports/ReportList.vue';
-import ReportForm from '../components/ConsultantReports/ReportForm.vue';
-
 // استيراد المكونات - Auctions
 import AuctionList from '../components/Auctions/AuctionList.vue';
 import AuctionForm from '../components/Auctions/AuctionForm.vue';
@@ -117,31 +111,6 @@ const routes = [
   },
 
 
-  // مسارات تقارير الاستشاريين
-  {
-    path: '/consultant-reports',
-    name: 'consultant-reports.index',
-    component: ReportList,
-    meta: { requiresAuth: true }
-  },
-  {
-    path: '/consultant-reports/create',
-    name: 'consultant-reports.create',
-    component: ReportForm,
-    meta: { requiresAuth: true, role: 'consultant' }
-  },
-  {
-    path: '/consultant-reports/:id/edit',
-    name: 'consultant-reports.edit',
-    component: ReportForm,
-    meta: { requiresAuth: true, role: 'consultant' }
-  },
-  {
-    path: '/consultant-reports/:id',
-    name: 'consultant-reports.show',
-    component: () => import('../components/ConsultantReports/ReportDetails.vue'),
-    meta: { requiresAuth: true }
-  },
 
   // مسارات المزادات
   {
