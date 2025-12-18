@@ -26,7 +26,9 @@ export const useAuctionsStore = defineStore('auctions', {
 
       try {
         const response = await axios.get('/api/auctions', { params });
-        this.auctions = response.data;
+        // Handle paginated response - extract data array
+        this.auctions = response.data.data || response.data;
+        this.pagination = response.data.meta || null;
         return response.data;
       } catch (error) {
         this.error = error.response?.data?.message || 'فشل في جلب المزادات';
@@ -68,7 +70,12 @@ export const useAuctionsStore = defineStore('auctions', {
 
       try {
         const response = await axios.post('/api/auctions', auctionData);
-        this.auctions.push(response.data);
+        // Ensure auctions is an array before pushing
+        if (Array.isArray(this.auctions)) {
+          // The response contains { message, auction }
+          const auction = response.data.auction || response.data;
+          this.auctions.push(auction);
+        }
         return response.data;
       } catch (error) {
         this.error = error.response?.data?.message || 'فشل في إنشاء المزاد';

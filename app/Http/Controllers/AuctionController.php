@@ -50,30 +50,56 @@ class AuctionController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'type' => 'required|string',
-            'quantity' => 'required|numeric',
+            'title' => 'required|string|max:255',
+            'description' => 'required|string',
+            'product_type' => 'required|string',
+            'quantity' => 'required|numeric|min:0.01',
             'unit' => 'required|string',
-            'location' => 'required|string',
-            'min_bid' => 'required|numeric',
-            'auction_start' => 'required|date',
-            'auction_end' => 'required|date|after:auction_start',
-            'image_file' => 'nullable|image|max:10240',
+            'location' => 'nullable|string',
+            'starting_price' => 'required|numeric|min:0.01',
+            'minimum_increment' => 'nullable|numeric|min:1',
+            'start_date' => 'required|date|after_or_equal:now',
+            'end_date' => 'required|date|after:start_date',
+            'images' => 'nullable|array',
         ]);
 
-        $validated['sales_method'] = 'auction';
-        $validated['seller_id'] = $request->user()->id;
-        $validated['status'] = 'pending';
+        // Map frontend fields to database fields
+        $productData = [
+            'name' => $validated['title'],
+            'description' => $validated['description'],
+            'type' => $validated['product_type'],
+            'quantity' => $validated['quantity'],
+            'unit' => $validated['unit'],
+            'location' => $validated['location'] ?? null,
+            'min_bid' => $validated['starting_price'],
+            'minimum_increment' => $validated['minimum_increment'] ?? 10.00,
+            'auction_start' => $validated['start_date'],
+            'auction_end' => $validated['end_date'],
+            'sales_method' => 'auction',
+            'seller_id' => $request->user()->id, // Admin is the creator
+            'status' => 'approved', // Auto-approve since admin creates it
+        ];
 
-        $auction = Product::create($validated);
+        $auction = Product::create($productData);
 
-        if ($request->hasFile('image_file')) {
-            $auction->addMediaFromRequest('image_file')
-                ->toMediaCollection('products');
+        // Handle images if provided (base64 encoded)
+        if (!empty($validated['images'])) {
+            foreach ($validated['images'] as $index => $imageData) {
+                if (preg_match('/^data:image\/(\w+);base64,/', $imageData, $type)) {
+                    $imageData = substr($imageData, strpos($imageData, ',') + 1);
+                    $imageData = base64_decode($imageData);
+                    $extension = strtolower($type[1]);
+                    
+                    $fileName = 'auction_' . $auction->id . '_' . $index . '.' . $extension;
+                    $auction->addMediaFromString($imageData)
+                        ->usingFileName($fileName)
+                        ->toMediaCollection('products');
+                }
+            }
         }
 
         return response()->json([
-            'message' => 'Auction created successfully',
+            'message' => 'تم إنشاء المزاد بنجاح',
             'auction' => $auction->load('media')
         ], 201);
     }
@@ -87,25 +113,53 @@ class AuctionController extends Controller
             ->findOrFail($id);
 
         $validated = $request->validate([
-            'name' => 'sometimes|string|max:255',
-            'type' => 'sometimes|string',
-            'quantity' => 'sometimes|numeric',
+            'title' => 'sometimes|string|max:255',
+            'description' => 'sometimes|string',
+            'product_type' => 'sometimes|string',
+            'quantity' => 'sometimes|numeric|min:0.01',
             'unit' => 'sometimes|string',
             'location' => 'sometimes|string',
-            'min_bid' => 'sometimes|numeric',
-            'auction_start' => 'sometimes|date',
-            'auction_end' => 'sometimes|date',
+            'starting_price' => 'sometimes|numeric|min:0.01',
+            'minimum_increment' => 'sometimes|numeric|min:1',
+            'start_date' => 'sometimes|date',
+            'end_date' => 'sometimes|date',
+            'images' => 'nullable|array',
         ]);
 
-        $auction->update($validated);
+        // Map frontend fields to database fields
+        $updateData = [];
+        if (isset($validated['title'])) $updateData['name'] = $validated['title'];
+        if (isset($validated['description'])) $updateData['description'] = $validated['description'];
+        if (isset($validated['product_type'])) $updateData['type'] = $validated['product_type'];
+        if (isset($validated['quantity'])) $updateData['quantity'] = $validated['quantity'];
+        if (isset($validated['unit'])) $updateData['unit'] = $validated['unit'];
+        if (isset($validated['location'])) $updateData['location'] = $validated['location'];
+        if (isset($validated['starting_price'])) $updateData['min_bid'] = $validated['starting_price'];
+        if (isset($validated['minimum_increment'])) $updateData['minimum_increment'] = $validated['minimum_increment'];
+        if (isset($validated['start_date'])) $updateData['auction_start'] = $validated['start_date'];
+        if (isset($validated['end_date'])) $updateData['auction_end'] = $validated['end_date'];
 
-        if ($request->hasFile('image_file')) {
+        $auction->update($updateData);
+
+        // Handle images if provided
+        if (!empty($validated['images'])) {
             $auction->clearMediaCollection('products');
-            $auction->addMediaFromRequest('image_file')->toMediaCollection('products');
+            foreach ($validated['images'] as $index => $imageData) {
+                if (preg_match('/^data:image\/(\w+);base64,/', $imageData, $type)) {
+                    $imageData = substr($imageData, strpos($imageData, ',') + 1);
+                    $imageData = base64_decode($imageData);
+                    $extension = strtolower($type[1]);
+                    
+                    $fileName = 'auction_' . $auction->id . '_' . $index . '.' . $extension;
+                    $auction->addMediaFromString($imageData)
+                        ->usingFileName($fileName)
+                        ->toMediaCollection('products');
+                }
+            }
         }
 
         return response()->json([
-            'message' => 'Auction updated successfully',
+            'message' => 'تم تحديث المزاد بنجاح',
             'auction' => $auction->load('media')
         ], 200);
     }
@@ -149,5 +203,51 @@ class AuctionController extends Controller
             'ended' => $ended,
             'pending' => $pending
         ]);
+    }
+
+    /**
+     * Get farmer's auctions
+     */
+    public function myAuctions(Request $request)
+    {
+        $auctions = Product::where('sales_method', 'auction')
+            ->where('seller_id', $request->user()->id)
+            ->with(['media', 'bids'])
+            ->orderBy('created_at', 'desc')
+            ->paginate(15);
+
+        return response()->json($auctions);
+    }
+
+    /**
+     * Cancel an auction
+     */
+    public function cancel(Request $request, $id)
+    {
+        $auction = Product::where('sales_method', 'auction')
+            ->findOrFail($id);
+
+        $auction->update(['status' => 'cancelled']);
+
+        return response()->json([
+            'message' => 'تم إلغاء المزاد بنجاح',
+            'auction' => $auction
+        ], 200);
+    }
+
+    /**
+     * Complete an auction
+     */
+    public function complete(Request $request, $id)
+    {
+        $auction = Product::where('sales_method', 'auction')
+            ->findOrFail($id);
+
+        $auction->update(['status' => 'completed']);
+
+        return response()->json([
+            'message' => 'تم إكمال المزاد بنجاح',
+            'auction' => $auction
+        ], 200);
     }
 }

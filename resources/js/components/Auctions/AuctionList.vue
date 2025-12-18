@@ -216,13 +216,13 @@
                 <td class="date-cell">
                   <div class="date-info">
                     <i class="fas fa-calendar-alt date-icon"></i>
-                    <span class="date-text">{{ formatDate(auction.start_date) }}</span>
+                    <span class="date-text">{{ formatDate(auction.auction_start) }}</span>
                   </div>
                 </td>
                 <td class="date-cell">
                   <div class="date-info">
                     <i class="fas fa-calendar-alt date-icon"></i>
-                    <span class="date-text">{{ formatDate(auction.end_date) }}</span>
+                    <span class="date-text">{{ formatDate(auction.auction_end) }}</span>
                   </div>
                 </td>
                 <td class="seller-cell">
@@ -500,13 +500,18 @@
       }
 
       const formatDate = (date) => {
-        return new Intl.DateTimeFormat('ar-YE', {
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit'
-        }).format(new Date(date))
+        if (!date) return 'غير محدد'
+        try {
+          return new Intl.DateTimeFormat('ar-YE', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          }).format(new Date(date))
+        } catch (error) {
+          return 'تاريخ غير صالح'
+        }
       }
 
       const truncateText = (text, length) => {

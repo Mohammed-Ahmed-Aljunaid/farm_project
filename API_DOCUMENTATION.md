@@ -376,7 +376,7 @@ GET /api/products
 **Query Parameters:**
 - `status` (optional): pending, approved, rejected
 - `type` (optional): نوع المنتج
-- `sales_method` (optional): direct, auction
+- `sales_method` (optional): store, auction
 
 **Response (200):**
 ```json
@@ -389,7 +389,7 @@ GET /api/products
       "quantity": 100,
       "unit": "كجم",
       "price": 5.50,
-      "sales_method": "direct",
+      "sales_method":"store"-"auction",
       "status": "approved",
       "location": "جازان - صامطة",
       "seller": {
