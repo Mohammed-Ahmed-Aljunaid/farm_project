@@ -104,6 +104,9 @@ class ProductController extends Controller
     {
         $product = Product::findOrFail($id);
         
+        // التحقق من الصلاحيات
+        $this->authorize('update', $product);
+        
         // Validation - all fields are optional for update
         $validated = $request->validate([
             'name' => 'sometimes|string|max:255',
@@ -139,6 +142,9 @@ class ProductController extends Controller
     public function destroy($id)
     {
         $product = Product::findOrFail($id);
+        
+        // التحقق من الصلاحيات
+        $this->authorize('delete', $product);
         $product->delete(); // Spatie Media Library automatically deletes associated files
 
         return response()->json(['message' => 'Product deleted successfully']);

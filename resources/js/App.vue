@@ -80,12 +80,32 @@
     display: flex;
     flex-direction: column;
     margin-right: 260px; /* عرض الشريط الجانبي */
+    transition: margin-right 0.3s ease;
   }
 
-  .content {
-    flex: 1;
-    padding: 20px;
-    background-color: #f5f9f5; /* لون خلفية أخضر فاتح */
+  /* عند إخفاء الـ Sidebar */
+  body.sidebar-collapsed .sidebar {
+    transform: translateX(100%);
+  }
+
+  body.sidebar-collapsed .main-content {
+    margin-right: 0;
+  }
+
+  /* Overlay للشاشات الصغيرة */
+  .sidebar-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 999;
+  }
+
+  body:not(.sidebar-collapsed) .sidebar-overlay {
+    display: block;
   }
 
   /* أنماط متجاوبة */
@@ -93,6 +113,21 @@
     .main-content {
       margin-right: 0;
     }
+
+    .sidebar {
+      transform: translateX(100%);
+      transition: transform 0.3s ease;
+    }
+
+    body:not(.sidebar-collapsed) .sidebar {
+      transform: translateX(0);
+    }
+  }
+
+  .content {
+    flex: 1;
+    padding: 20px;
+    background-color: #f5f9f5; /* لون خلفية أخضر فاتح */
   }
 
   .loading-spinner {

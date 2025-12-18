@@ -109,6 +109,54 @@
           @respond="openResponseDialog"
         />
       </div>
+
+      <!-- Pagination -->
+      <div v-if="pagination && pagination.last_page > 1" class="pagination-container">
+        <div class="pagination">
+          <button 
+            class="pagination-btn" 
+            @click="changePage(1)" 
+            :disabled="currentPage === 1"
+          >
+            <i class="fas fa-angle-double-right"></i>
+          </button>
+          <button 
+            class="pagination-btn" 
+            @click="changePage(currentPage - 1)" 
+            :disabled="currentPage === 1"
+          >
+            <i class="fas fa-angle-right"></i>
+          </button>
+          
+          <button 
+            v-for="page in getVisiblePages()" 
+            :key="page" 
+            class="pagination-btn" 
+            :class="{ active: page === currentPage }"
+            @click="changePage(page)"
+          >
+            {{ page }}
+          </button>
+          
+          <button 
+            class="pagination-btn" 
+            @click="changePage(currentPage + 1)" 
+            :disabled="currentPage === pagination.last_page"
+          >
+            <i class="fas fa-angle-left"></i>
+          </button>
+          <button 
+            class="pagination-btn" 
+            @click="changePage(pagination.last_page)" 
+            :disabled="currentPage === pagination.last_page"
+          >
+            <i class="fas fa-angle-double-left"></i>
+          </button>
+        </div>
+        <div class="pagination-info">
+          صفحة {{ currentPage }} من {{ pagination.last_page }} ({{ pagination.total }} طلب)
+        </div>
+      </div>
     </div>
 
     <!-- Response Dialog -->
@@ -131,6 +179,8 @@ const logisticsStore = useLogisticsRequestsStore();
 const statusFilter = ref('');
 const requesterTypeFilter = ref('');
 const selectedRequest = ref(null);
+const pagination = ref(null);
+const currentPage = ref(1);
 
 const requests = computed(() => logisticsStore.allRequests);
 const loading = computed(() => logisticsStore.isLoading);
@@ -151,11 +201,66 @@ const completedCount = computed(() =>
   requests.value.filter(r => r.status === 'completed').length
 );
 
-const fetchRequests = () => {
-  logisticsStore.fetchRequests({
-    status: statusFilter.value,
-    requester_type: requesterTypeFilter.value
-  });
+const fetchRequests = async () => {
+  try {
+    const response = await logisticsStore.fetchRequests({
+      status: statusFilter.value,
+      requester_type: requesterTypeFilter.value,
+      page: currentPage.value
+    });
+    
+    // Update pagination from response
+    if (response && response.meta) {
+      pagination.value = {
+        current_page: response.meta.current_page,
+        last_page: response.meta.last_page,
+        per_page: response.meta.per_page,
+        total: response.meta.total
+      };
+    }
+  } catch (err) {
+    console.error('Error fetching requests:', err);
+  }
+};
+
+const changePage = (page) => {
+  if (page >= 1 && pagination.value && page <= pagination.value.last_page) {
+    currentPage.value = page;
+    fetchRequests();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+};
+
+const getVisiblePages = () => {
+  if (!pagination.value) return [];
+  
+  const pages = [];
+  const total = pagination.value.last_page;
+  const current = currentPage.value;
+  
+  if (total <= 7) {
+    for (let i = 1; i <= total; i++) {
+      pages.push(i);
+    }
+  } else {
+    if (current <= 4) {
+      for (let i = 1; i <= 5; i++) pages.push(i);
+      pages.push('...');
+      pages.push(total);
+    } else if (current >= total - 3) {
+      pages.push(1);
+      pages.push('...');
+      for (let i = total - 4; i <= total; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      pages.push('...');
+      for (let i = current - 1; i <= current + 1; i++) pages.push(i);
+      pages.push('...');
+      pages.push(total);
+    }
+  }
+  
+  return pages;
 };
 
 const openResponseDialog = (requestId) => {
@@ -489,5 +594,56 @@ onMounted(() => {
   .stats-summary {
     grid-template-columns: 1fr;
   }
+}
+
+/* Pagination */
+.pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  background: #fff3e0;
+  border-top: 2px solid #ffe0b2;
+  margin-top: 25px;
+}
+
+.pagination {
+  display: flex;
+  gap: 8px;
+}
+
+.pagination-btn {
+  padding: 8px 12px;
+  border: 2px solid #e0e0e0;
+  background: white;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-weight: 600;
+  color: #424242;
+  min-width: 40px;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  border-color: #ff9800;
+  background: #fff3e0;
+  transform: translateY(-2px);
+}
+
+.pagination-btn.active {
+  background: linear-gradient(135deg, #ff9800 0%, #ffb74d 100%);
+  color: white;
+  border-color: #ff9800;
+}
+
+.pagination-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination-info {
+  color: #616161;
+  font-size: 0.9rem;
+  font-weight: 500;
 }
 </style>

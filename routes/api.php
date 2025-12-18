@@ -42,7 +42,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('bids/lost-auctions', [\App\Http\Controllers\BidController::class, 'lostAuctions']);
         
         // الطلبات (الشراء)
-        Route::post('orders', [\App\Http\Controllers\OrderController::class, 'create']);
+        Route::post('orders', [\App\Http\Controllers\OrderController::class, 'store']);
         Route::get('orders/my-purchases', [\App\Http\Controllers\OrderController::class, 'myPurchases']);
         
         // الخدمات اللوجستية
@@ -67,6 +67,10 @@ Route::middleware('auth:sanctum')->group(function () {
         // الاستشارات (طلب استشارة)
         Route::post('consultation-requests', [\App\Http\Controllers\ConsultationRequestController::class, 'store']);
         Route::get('consultation-requests/my-consultations', [\App\Http\Controllers\ConsultationRequestController::class, 'myConsultations']);
+        
+        // الخدمات اللوجستية (للمزارعين أيضاً)
+        Route::post('logistics-requests', [\App\Http\Controllers\LogisticsRequestController::class, 'store']);
+        Route::get('logistics-requests/my-requests', [\App\Http\Controllers\LogisticsRequestController::class, 'myRequests']);
     });
     
     // مسارات خاصة بالاستشاريين فقط (Consultant Only)
@@ -115,6 +119,13 @@ Route::middleware('auth:sanctum')->group(function () {
         // الموافقة/الرفض على المنتجات
         Route::post('products/{id}/approve', [\App\Http\Controllers\ProductController::class, 'approve']);
         Route::post('products/{id}/reject', [\App\Http\Controllers\ProductController::class, 'reject']);
+        
+        // المزادات (إدارة كاملة - المسؤول فقط)
+        Route::post('auctions', [\App\Http\Controllers\AuctionController::class, 'store']);
+        Route::put('auctions/{id}', [\App\Http\Controllers\AuctionController::class, 'update']);
+        Route::delete('auctions/{id}', [\App\Http\Controllers\AuctionController::class, 'destroy']);
+        Route::post('auctions/{id}/cancel', [\App\Http\Controllers\AuctionController::class, 'cancel']);
+        Route::post('auctions/{id}/complete', [\App\Http\Controllers\AuctionController::class, 'complete']);
         
         // تعيين استشاري لطلب استشارة
         Route::put('consultation-requests/{id}', [\App\Http\Controllers\ConsultationRequestController::class, 'update']);

@@ -11,7 +11,18 @@ class LogisticsRequest extends Model
         'type',
         'status',
         'details',
-        'admin_response'
+        'admin_response',
+        'requester_name',
+        'requester_phone',
+        'requester_type',
+        'needs_transport',
+        'needs_cooling',
+        'needs_packaging',
+        'pickup_location',
+        'delivery_location',
+        'estimated_weight',
+        'requested_date',
+        'estimated_cost'
     ];
 
     protected $casts = [

@@ -17,15 +17,6 @@
               <span>المستخدمون</span>
             </router-link>
           </li>
-     
-    
-        
-          <li class="nav-item" v-if="userRole === 'consultant' || userRole === 'admin'">
-            <router-link to="/consultant-reports" class="nav-link">
-              <i class="fas fa-file-alt"></i>
-              <span>التقارير</span>
-            </router-link>
-        </li>
          
           <li class="nav-item">
             <router-view>
@@ -118,6 +109,7 @@
     z-index: 1000;
     display: flex;
     flex-direction: column;
+    transition: transform 0.3s ease;
   }
 
   .sidebar-header {

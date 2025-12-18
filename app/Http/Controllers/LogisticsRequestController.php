@@ -141,6 +141,18 @@ class LogisticsRequestController extends Controller
         LogisticsRequest::findOrFail($id)->delete();
         return response()->json(['message' => 'Deleted successfully']);
     }
+    
+    /**
+     * Get current user's logistics requests
+     */
+    public function myRequests(Request $request)
+    {
+        $requests = LogisticsRequest::where('buyer_id', $request->user()->id)
+            ->orderBy('created_at', 'desc')
+            ->paginate(15);
+        
+        return response()->json($requests);
+    }
 
     public function statistics()
     {

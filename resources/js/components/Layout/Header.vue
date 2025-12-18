@@ -4,6 +4,11 @@
       <button class="menu-toggle" @click="toggleSidebar">
         <i class="fas fa-bars"></i>
       </button>
+      
+      <button class="back-btn" @click="goBack" title="الرجوع">
+        <i class="fas fa-arrow-right"></i>
+        <span>رجوع</span>
+      </button>
 
       <h1 class="page-title">{{ pageTitle }}</h1>
     </div>
@@ -280,6 +285,11 @@ export default {
       document.removeEventListener('click', handleClickOutside);
     });
 
+    // الرجوع للصفحة السابقة
+    const goBack = () => {
+      router.back();
+    };
+
     return {
       showNotifications,
       showUserMenu,
@@ -294,7 +304,8 @@ export default {
       markAsRead,
       markAllAsRead,
       logout,
-      formatTime
+      formatTime,
+      goBack
     };
   }
 };
@@ -586,6 +597,37 @@ export default {
 
 .menu-toggle:hover {
   background-color: #f8f9fa;
+}
+
+.back-btn {
+  background: linear-gradient(135deg, #4caf50 0%, #66bb6a 100%);
+  border: none;
+  color: white;
+  cursor: pointer;
+  margin-left: 10px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  box-shadow: 0 2px 8px rgba(76, 175, 80, 0.2);
+}
+
+.back-btn:hover {
+  background: linear-gradient(135deg, #388e3c 0%, #4caf50 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+}
+
+.back-btn i {
+  font-size: 14px;
+}
+
+.back-btn span {
+  font-size: 14px;
 }
 
 .page-title {

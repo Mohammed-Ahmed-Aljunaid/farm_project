@@ -216,13 +216,13 @@
                 <td class="date-cell">
                   <div class="date-info">
                     <i class="fas fa-calendar-alt date-icon"></i>
-                    <span class="date-text">{{ formatDate(auction.start_date) }}</span>
+                    <span class="date-text">{{ formatDate(auction.auction_start) }}</span>
                   </div>
                 </td>
                 <td class="date-cell">
                   <div class="date-info">
                     <i class="fas fa-calendar-alt date-icon"></i>
-                    <span class="date-text">{{ formatDate(auction.end_date) }}</span>
+                    <span class="date-text">{{ formatDate(auction.auction_end) }}</span>
                   </div>
                 </td>
                 <td class="seller-cell">
@@ -273,10 +273,17 @@
             <div class="pagination">
               <button
                 class="pagination-btn"
+                @click="changePage(1)"
+                :disabled="pagination.current_page === 1"
+              >
+                <i class="fas fa-angle-double-right"></i>
+              </button>
+              <button
+                class="pagination-btn"
                 @click="changePage(pagination.current_page - 1)"
                 :disabled="pagination.current_page === 1"
               >
-                <i class="fas fa-chevron-right"></i>
+                <i class="fas fa-angle-right"></i>
               </button>
 
               <button
@@ -294,8 +301,18 @@
                 @click="changePage(pagination.current_page + 1)"
                 :disabled="pagination.current_page === pagination.last_page"
               >
-                <i class="fas fa-chevron-left"></i>
+                <i class="fas fa-angle-left"></i>
               </button>
+              <button
+                class="pagination-btn"
+                @click="changePage(pagination.last_page)"
+                :disabled="pagination.current_page === pagination.last_page"
+              >
+                <i class="fas fa-angle-double-left"></i>
+              </button>
+            </div>
+            <div class="pagination-info">
+              صفحة {{ pagination.current_page }} من {{ pagination.last_page }} ({{ pagination.total }} مزاد)
             </div>
           </div>
         </div>
@@ -500,13 +517,18 @@
       }
 
       const formatDate = (date) => {
-        return new Intl.DateTimeFormat('ar-YE', {
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit'
-        }).format(new Date(date))
+        if (!date) return 'غير محدد'
+        try {
+          return new Intl.DateTimeFormat('ar-YE', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          }).format(new Date(date))
+        } catch (error) {
+          return 'تاريخ غير صالح'
+        }
       }
 
       const truncateText = (text, length) => {
@@ -1467,5 +1489,116 @@
       width: 100%;
       justify-content: center;
     }
+  }
+
+  /* Pagination */
+  .pagination-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    background: #f9fbe7;
+    border-top: 2px solid #e8f5e9;
+    margin-top: 25px;
+  }
+
+  .pagination {
+    display: flex;
+    gap: 8px;
+  }
+
+  .pagination-btn {
+    padding: 8px 12px;
+    border: 2px solid #e0e0e0;
+    background: white;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-weight: 600;
+    color: #424242;
+    min-width: 40px;
+  }
+
+  .pagination-btn:hover:not(:disabled) {
+    border-color: #4caf50;
+    background: #f1f8e9;
+    transform: translateY(-2px);
+  }
+
+  .pagination-btn.active {
+    background: linear-gradient(135deg, #4caf50 0%, #8bc34a 100%);
+    color: white;
+    border-color: #4caf50;
+  }
+
+  .pagination-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .pagination-info {
+    color: #616161;
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
+  /* Modal Styles */
+  .agricultural-modal .modal-dialog {
+    max-width: 500px;
+    margin: 1.75rem auto;
+  }
+
+  .agricultural-modal .modal-content {
+    border-radius: 12px;
+    border: none;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  }
+
+  .agricultural-modal-header {
+    background: linear-gradient(135deg, #f44336 0%, #e57373 100%);
+    color: white;
+    padding: 20px 25px;
+    border-radius: 12px 12px 0 0;
+    border: none;
+  }
+
+  .modal-title-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .modal-icon {
+    font-size: 24px;
+  }
+
+  .modal-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  .agricultural-modal-body {
+    padding: 25px;
+  }
+
+  .agricultural-modal .modal-footer {
+    padding: 15px 25px;
+    border-top: 1px solid #e0e0e0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .agricultural-modal .close {
+    color: white;
+    opacity: 0.9;
+    font-size: 1.5rem;
+    font-weight: 300;
+    text-shadow: none;
+  }
+
+  .agricultural-modal .close:hover {
+    opacity: 1;
   }
   </style>
