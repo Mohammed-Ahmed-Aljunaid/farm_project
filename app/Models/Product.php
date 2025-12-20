@@ -35,6 +35,41 @@ class Product extends Model implements HasMedia
         'admin_approval_date' => 'datetime',
     ];
 
+    /**
+     * Append these attributes to JSON response
+     */
+    protected $appends = ['image_url', 'images'];
+
+    /**
+     * Hide these attributes from JSON response
+     */
+    protected $hidden = ['media'];
+
+    /**
+     * Get the main product image URL
+     */
+    public function getImageUrlAttribute()
+    {
+        $media = $this->getFirstMedia('products');
+        return $media ? $media->getUrl() : null;
+    }
+
+    /**
+     * Get all product images URLs
+     */
+    public function getImagesAttribute()
+    {
+        return $this->getMedia('products')->map(function ($media) {
+            return [
+                'id' => $media->id,
+                'url' => $media->getUrl(),
+                'name' => $media->file_name,
+                'size' => $media->size,
+                'mime_type' => $media->mime_type,
+            ];
+        });
+    }
+
     public function seller()
     {
         return $this->belongsTo(User::class, 'seller_id');

@@ -16,7 +16,7 @@ class ProductController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Product::with(['seller', 'media']);
+        $query = Product::with(['seller']);
 
         // Filter by status
         if ($request->has('status') && $request->status != '') {
@@ -84,7 +84,7 @@ class ProductController extends Controller
 
         return response()->json([
             'message' => 'Product created successfully',
-            'product' => $product->load('media')
+            'product' => $product
         ], 201);
     }
 
@@ -93,7 +93,7 @@ class ProductController extends Controller
      */
     public function show($id)
     {
-        $product = Product::with(['seller', 'bids.user', 'media'])->findOrFail($id);
+        $product = Product::with(['seller', 'bids.user'])->findOrFail($id);
         return response()->json($product);
     }
 
@@ -132,7 +132,7 @@ class ProductController extends Controller
 
         return response()->json([
             'message' => 'Product updated successfully',
-            'product' => $product->load('media')
+            'product' => $product
         ], 200);
     }
 
@@ -204,7 +204,7 @@ class ProductController extends Controller
     public function myProducts(Request $request)
     {
         $products = Product::where('seller_id', $request->user()->id)
-            ->with(['media', 'bids'])
+            ->with(['bids'])
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 
@@ -217,7 +217,7 @@ class ProductController extends Controller
     public function approvedProducts()
     {
         $products = Product::where('status', 'approved')
-            ->with(['seller', 'media'])
+            ->with(['seller'])
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 
@@ -233,7 +233,7 @@ class ProductController extends Controller
             ->where('status', 'approved')
             ->where('auction_start', '<=', now())
             ->where('auction_end', '>', now())
-            ->with(['seller', 'media', 'bids'])
+            ->with(['seller', 'bids'])
             ->orderBy('auction_end', 'asc')
             ->paginate(10);
 

@@ -112,7 +112,7 @@ class BidController extends Controller
             'user_id' => $product->seller_id,
             'type' => 'new_bid',
             'title' => 'مزايدة جديدة',
-            'message' => "مزايدة جديدة على {$product->name} بمبلغ {$validated['amount']} ريال",
+            'body' => "مزايدة جديدة على {$product->name} بمبلغ {$validated['amount']} ريال",
             'data' => json_encode([
                 'product_id' => $product->id,
                 'bid_id' => $bid->id,
@@ -125,7 +125,7 @@ class BidController extends Controller
             'user_id' => $request->user()->id,
             'type' => 'bid_placed',
             'title' => 'تم تقديم مزايدتك',
-            'message' => "تم تقديم مزايدتك على {$product->name} بمبلغ {$validated['amount']} ريال بنجاح",
+            'body' => "تم تقديم مزايدتك على {$product->name} بمبلغ {$validated['amount']} ريال بنجاح",
             'data' => json_encode([
                 'product_id' => $product->id,
                 'bid_id' => $bid->id
@@ -143,7 +143,7 @@ class BidController extends Controller
                 'user_id' => $bidderId,
                 'type' => 'outbid',
                 'title' => 'تم تجاوز مزايدتك',
-                'message' => "تم تجاوز مزايدتك على {$product->name}. المزايدة الجديدة: {$validated['amount']} ريال",
+                'body' => "تم تجاوز مزايدتك على {$product->name}. المزايدة الجديدة: {$validated['amount']} ريال",
                 'data' => json_encode([
                     'product_id' => $product->id,
                     'new_bid_amount' => $validated['amount']
@@ -223,7 +223,7 @@ class BidController extends Controller
     public function myBids(Request $request)
     {
         $bids = Bid::where('user_id', $request->user()->id)
-            ->with(['product.seller', 'product.media'])
+            ->with(['product.seller'])
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 
@@ -237,7 +237,7 @@ class BidController extends Controller
     {
         $bids = Bid::where('user_id', $request->user()->id)
             ->where('is_winner', true)
-            ->with(['product.seller', 'product.media'])
+            ->with(['product.seller'])
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 
@@ -254,7 +254,7 @@ class BidController extends Controller
             ->whereHas('product', function($query) {
                 $query->where('status', 'expired');
             })
-            ->with(['product.seller', 'product.media'])
+            ->with(['product.seller'])
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 

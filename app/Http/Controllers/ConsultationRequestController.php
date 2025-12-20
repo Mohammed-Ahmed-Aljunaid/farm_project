@@ -67,7 +67,7 @@ class ConsultationRequestController extends Controller
 
     public function update(Request $request, $id)
     {
-        $consultation = ConsultationRequest::findOrFail($id);
+        $consultation = ConsultationRequest::with(['farmer', 'consultant'])->findOrFail($id);
         
         $validated = $request->validate([
             'status' => 'sometimes|string',
@@ -75,14 +75,101 @@ class ConsultationRequestController extends Controller
             'consultant_id' => 'sometimes|exists:users,id' // Assign consultant
         ]);
         
+        // التحقق من تعيين استشاري جديد
+        $isNewAssignment = isset($validated['consultant_id']) && 
+                          $consultation->consultant_id !== $validated['consultant_id'];
+        
         $consultation->update($validated);
         
-        return response()->json(['message' => 'Updated successfully', 'data' => $consultation]);
+        // إرسال إشعار للاستشاري عند التعيين
+        if ($isNewAssignment && $validated['consultant_id']) {
+            \App\Models\Notification::create([
+                'user_id' => $validated['consultant_id'],
+                'type' => 'consultation_assigned',
+                'title' => 'طلب استشارة جديد',
+                'body' => "تم تكليفك بطلب استشارة من المزارع {$consultation->farmer->name}",
+                'data' => json_encode([
+                    'consultation_id' => $consultation->id,
+                    'farmer_id' => $consultation->farmer_id,
+                    'type' => $consultation->type,
+                ])
+            ]);
+        }
+        
+        return response()->json(['message' => 'Updated successfully', 'data' => $consultation->fresh(['farmer', 'consultant'])]);
     }
 
     public function destroy($id)
     {
         ConsultationRequest::findOrFail($id)->delete();
         return response()->json(['message' => 'Deleted successfully']);
+    }
+
+    /**
+     * Get consultations for the current farmer
+     */
+    public function myConsultations(Request $request)
+    {
+        $consultations = ConsultationRequest::where('farmer_id', $request->user()->id)
+            ->with(['consultant'])
+            ->orderBy('created_at', 'desc')
+            ->paginate(10);
+
+        return response()->json($consultations);
+    }
+
+    /**
+     * Get consultations assigned to the current consultant
+     */
+    public function assignedToMe(Request $request)
+    {
+        $consultations = ConsultationRequest::where('consultant_id', $request->user()->id)
+            ->with(['farmer'])
+            ->orderBy('created_at', 'desc')
+            ->paginate(10);
+
+        return response()->json($consultations);
+    }
+
+    /**
+     * Submit report by consultant
+     */
+    public function submitReport(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'report' => 'required|string',
+            'status' => 'sometimes|in:completed,rejected',
+        ]);
+
+        $consultation = ConsultationRequest::with(['farmer'])->findOrFail($id);
+
+        // التحقق من أن الاستشاري هو المكلف بهذه الاستشارة
+        if ($consultation->consultant_id !== $request->user()->id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $consultation->update([
+            'report' => $validated['report'],
+            'status' => $validated['status'] ?? 'completed',
+        ]);
+
+        // إرسال إشعار للمزارع
+        if ($consultation->farmer) {
+            \App\Models\Notification::create([
+                'user_id' => $consultation->farmer_id,
+                'type' => 'consultation_report_submitted',
+                'title' => 'تم إرسال تقرير الاستشارة',
+                'body' => "تم إرسال تقرير الاستشارة من قبل الاستشاري",
+                'data' => json_encode([
+                    'consultation_id' => $consultation->id,
+                    'consultant_id' => $request->user()->id,
+                ])
+            ]);
+        }
+
+        return response()->json([
+            'message' => 'Report submitted successfully',
+            'data' => $consultation->fresh(['farmer', 'consultant'])
+        ]);
     }
 }

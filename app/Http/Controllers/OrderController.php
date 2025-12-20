@@ -11,7 +11,7 @@ class OrderController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Order::with(['buyer', 'product.seller', 'product.media']);
+        $query = Order::with(['buyer', 'product.seller']);
 
         // Filter by status
         if ($request->has('status') && $request->status != '') {
@@ -88,7 +88,7 @@ class OrderController extends Controller
                 'user_id' => $product->seller_id,
                 'type' => 'new_order',
                 'title' => 'طلب جديد',
-                'message' => "لديك طلب جديد على منتج {$product->name} بكمية {$validated['quantity']} {$product->unit}",
+                'body' => "لديك طلب جديد على منتج {$product->name} بكمية {$validated['quantity']} {$product->unit}",
                 'data' => json_encode([
                     'order_id' => $order->id,
                     'product_id' => $product->id,
@@ -101,7 +101,7 @@ class OrderController extends Controller
                 'user_id' => $request->user()->id,
                 'type' => 'order_created',
                 'title' => 'تم إنشاء الطلب',
-                'message' => "تم إنشاء طلبك على منتج {$product->name} بنجاح",
+                'body' => "تم إنشاء طلبك على منتج {$product->name} بنجاح",
                 'data' => json_encode([
                     'order_id' => $order->id,
                     'product_id' => $product->id
@@ -149,7 +149,7 @@ class OrderController extends Controller
     public function myPurchases(Request $request)
     {
         $orders = Order::where('buyer_id', $request->user()->id)
-            ->with(['product.seller', 'product.media'])
+            ->with(['product.seller'])
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 
@@ -204,7 +204,7 @@ class OrderController extends Controller
                 'user_id' => $order->product->seller_id,
                 'type' => 'order_cancelled',
                 'title' => 'تم إلغاء طلب',
-                'message' => "تم إلغاء طلب على منتج {$order->product->name}",
+                'body' => "تم إلغاء طلب على منتج {$order->product->name}",
                 'data' => json_encode([
                     'order_id' => $order->id,
                     'product_id' => $order->product_id
@@ -216,7 +216,7 @@ class OrderController extends Controller
                 'user_id' => $order->buyer_id,
                 'type' => 'order_cancelled_confirmation',
                 'title' => 'تم إلغاء الطلب',
-                'message' => "تم إلغاء طلبك على منتج {$order->product->name} بنجاح",
+                'body' => "تم إلغاء طلبك على منتج {$order->product->name} بنجاح",
                 'data' => json_encode([
                     'order_id' => $order->id,
                     'product_id' => $order->product_id
@@ -252,7 +252,7 @@ class OrderController extends Controller
             'user_id' => $order->buyer_id,
             'type' => 'order_confirmed',
             'title' => 'تم تأكيد الطلب',
-            'message' => "تم تأكيد طلبك على منتج {$order->product->name}",
+            'body' => "تم تأكيد طلبك على منتج {$order->product->name}",
             'data' => json_encode([
                 'order_id' => $order->id,
                 'product_id' => $order->product_id

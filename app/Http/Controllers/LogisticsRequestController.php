@@ -119,7 +119,7 @@ class LogisticsRequestController extends Controller
             $logistics->buyer->notifications()->create([
                 'type' => 'logistics_responded',
                 'title' => 'استجابة لطلبك اللوجستي',
-                'message' => "تمت الاستجابة لطلبك اللوجستي #{$logistics->id}. التكلفة المقدرة: {$validated['estimated_cost']} ريال",
+                'body' => "تمت الاستجابة لطلبك اللوجستي #{$logistics->id}. التكلفة المقدرة: {$validated['estimated_cost']} ريال",
                 'data' => json_encode([
                     'logistics_id' => $logistics->id,
                     'estimated_cost' => $validated['estimated_cost'],

@@ -39,7 +39,7 @@ Schedule::call(function () {
                 'user_id' => $winningBid->buyer_id,
                 'type' => 'auction_won',
                 'title' => 'مبروك! فزت في المزاد',
-                'message' => "تهانينا! فزت في مزاد {$auction->name} بمبلغ {$winningBid->amount} ريال",
+                'body' => "تهانينا! فزت في مزاد {$auction->name} بمبلغ {$winningBid->amount} ريال",
                 'data' => json_encode([
                     'product_id' => $auction->id,
                     'bid_amount' => $winningBid->amount
@@ -51,7 +51,7 @@ Schedule::call(function () {
                 'user_id' => $auction->seller_id,
                 'type' => 'auction_ended',
                 'title' => 'انتهى المزاد',
-                'message' => "انتهى مزاد {$auction->name} بنجاح. المبلغ النهائي: {$winningBid->amount} ريال",
+                'body' => "انتهى مزاد {$auction->name} بنجاح. المبلغ النهائي: {$winningBid->amount} ريال",
                 'data' => json_encode([
                     'product_id' => $auction->id,
                     'winner_id' => $winningBid->buyer_id,
@@ -70,7 +70,7 @@ Schedule::call(function () {
                 'user_id' => $auction->seller_id,
                 'type' => 'auction_ended_no_bids',
                 'title' => 'انتهى المزاد',
-                'message' => "انتهى مزاد {$auction->name} بدون مزايدات",
+                'body' => "انتهى مزاد {$auction->name} بدون مزايدات",
                 'data' => json_encode(['product_id' => $auction->id])
             ]);
             
