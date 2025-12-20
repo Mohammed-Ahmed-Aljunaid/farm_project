@@ -209,145 +209,8 @@ POST /api/reset-password
 
 ---
 
-## 2. Users (Admin Only)
-
-### 2.1 قائمة المستخدمين
-```
-GET /api/users
-```
-
-**Headers:** محمية + Admin
-
-**Query Parameters:**
-- `page` (optional): رقم الصفحة
-- `per_page` (optional): عدد العناصر في الصفحة
-
-**Response (200):**
-```json
-{
-  "data": [
-    {
-      "id": 1,
-      "name": "Admin User",
-      "email": "admin@example.com",
-      "user_type": "admin",
-      "phone": "0555123456",
-      "is_active": true,
-      "created_at": "2025-12-15T00:00:00.000000Z"
-    }
-  ],
-  "current_page": 1,
-  "total": 50,
-  "per_page": 15
-}
-```
 
 ---
-
-### 2.2 إنشاء مستخدم
-```
-POST /api/users
-```
-
-**Headers:** محمية + Admin
-
-**Request:**
-```json
-{
-  "name": "مستخدم جديد",
-  "email": "newuser@example.com",
-  "password": "password123",
-  "user_type": "buyer",
-  "phone": "0544111222",
-  "governorate": "الرياض",
-  "region": "حي السلام"
-}
-```
-
-**Response (201):**
-```json
-{
-  "message": "User created successfully",
-  "user": {
-    "id": 10,
-    "name": "مستخدم جديد",
-    "email": "newuser@example.com",
-    "user_type": "buyer"
-  }
-}
-```
-
----
-
-### 2.3 عرض مستخدم
-```
-GET /api/users/{id}
-```
-
-**Headers:** محمية + Admin
-
-**Response (200):**
-```json
-{
-  "id": 1,
-  "name": "Admin User",
-  "email": "admin@example.com",
-  "user_type": "admin",
-  "phone": "0555123456",
-  "governorate": "الرياض",
-  "is_active": true,
-  "created_at": "2025-12-15T00:00:00.000000Z"
-}
-```
-
----
-
-### 2.4 تحديث مستخدم
-```
-PUT /api/users/{id}
-```
-
-**Headers:** محمية + Admin
-
-**Request:**
-```json
-{
-  "name": "اسم محدث",
-  "phone": "0555999888"
-}
-```
-
-**Response (200):**
-```json
-{
-  "message": "User updated successfully",
-  "user": {
-    "id": 10,
-    "name": "اسم محدث",
-    "phone": "0555999888"
-  }
-}
-```
-
----
-
-### 2.5 حذف مستخدم
-```
-DELETE /api/users/{id}
-```
-
-**Headers:** محمية + Admin
-
-**Response (200):**
-```json
-{
-  "message": "User deleted successfully"
-}
-```
-
----
-
-### 2.6 تفعيل/تعطيل مستخدم
 ```
 POST /api/users/{id}/toggle-status
 ```
@@ -554,56 +417,6 @@ GET /api/products/my-products
 }
 ```
 
----
-
-### 3.7 الموافقة على منتج (Admin Only)
-```
-POST /api/products/{id}/approve
-```
-
-**Headers:** محمية + Admin
-
-**Response (200):**
-```json
-{
-  "message": "تم قبول المنتج بنجاح",
-  "product": {
-    "id": 15,
-    "status": "approved",
-    "admin_approval_date": "2025-12-15T04:00:00.000000Z"
-  }
-}
-```
-
----
-
-### 3.8 رفض منتج (Admin Only)
-```
-POST /api/products/{id}/reject
-```
-
-**Headers:** محمية + Admin
-
-**Request:**
-```json
-{
-  "rejection_reason": "الصور غير واضحة"
-}
-```
-
-**Response (200):**
-```json
-{
-  "message": "تم رفض المنتج",
-  "product": {
-    "id": 15,
-    "status": "rejected",
-    "rejection_reason": "الصور غير واضحة"
-  }
-}
-```
-
----
 
 ### 3.9 إحصائيات المنتجات
 ```
@@ -1194,49 +1007,6 @@ POST /api/orders/{id}/cancel
 
 ## 7. Logistics Requests (طلبات الخدمات اللوجستية)
 
-### 7.1 قائمة الطلبات اللوجستية (Admin)
-```
-GET /api/logistics-requests
-```
-
-**Headers:** محمية + Admin
-
-**Query Parameters:**
-- `status` (optional): pending, responded, completed
-- `requester_type` (optional): buyer, farmer
-
-**Response (200):**
-```json
-{
-  "data": [
-    {
-      "id": 1,
-      "buyer_id": 3,
-      "type": "transport",
-      "status": "pending",
-      "requester_name": "محمد أحمد",
-      "requester_phone": "0555123456",
-      "requester_type": "farmer",
-      "needs_transport": true,
-      "needs_cooling": true,
-      "needs_packaging": false,
-      "pickup_location": "جازان - مزرعة الجنيد",
-      "delivery_location": "الرياض - حي النخيل",
-      "estimated_weight": 100.00,
-      "requested_date": "2025-12-20",
-      "estimated_cost": null,
-      "admin_response": null,
-      "details": {},
-      "created_at": "2025-12-15T02:00:00.000000Z"
-    }
-  ],
-  "current_page": 1,
-  "total": 15
-}
-```
-
----
-
 ### 7.2 عرض طلب لوجستي واحد
 ```
 GET /api/logistics-requests/{id}
@@ -1350,61 +1120,6 @@ DELETE /api/logistics-requests/{id}
 
 ---
 
-### 7.6 الاستجابة لطلب لوجستي (Admin Only)
-```
-POST /api/logistics-requests/{id}/respond
-```
-
-**Headers:** محمية + Admin
-
-**Request:**
-```json
-{
-  "estimated_cost": 1500,
-  "admin_response": "سيتم التنفيذ خلال 3 أيام. التكلفة تشمل النقل والتغليف.",
-  "execution_date": "2025-12-18"
-}
-```
-
-**Response (200):**
-```json
-{
-  "success": true,
-  "message": "تم إرسال الاستجابة بنجاح",
-  "data": {
-    "id": 5,
-    "status": "responded",
-    "estimated_cost": 1500.00,
-    "admin_response": "سيتم التنفيذ خلال 3 أيام..."
-  }
-}
-```
-
----
-
-### 7.7 إحصائيات الخدمات اللوجستية (Admin)
-```
-GET /api/logistics-requests/statistics
-```
-
-**Headers:** محمية + Admin
-
-**Response (200):**
-```json
-{
-  "total": 15,
-  "pending": 5,
-  "responded": 8,
-  "completed": 2,
-  "by_type": {
-    "transport": 10,
-    "cooling": 3,
-    "packaging": 2
-  }
-}
-```
-
----
 
 ## 8. Consultation Requests (طلبات الاستشارات)
 
@@ -1509,21 +1224,6 @@ POST /api/consultation-requests
 
 ---
 
-### 8.4 تحديث طلب استشارة (Admin)
-```
-PUT /api/consultation-requests/{id}
-```
-
-**Headers:** محمية + Admin
-
-**Request:**
-```json
-{
-  "consultant_id": 4,
-  "status": "assigned"
-}
-```
-
 **Response (200):**
 ```json
 {
@@ -1536,21 +1236,7 @@ PUT /api/consultation-requests/{id}
 }
 ```
 
----
 
-### 8.5 حذف طلب استشارة (Admin)
-```
-DELETE /api/consultation-requests/{id}
-```
-
-**Headers:** محمية + Admin
-
-**Response (200):**
-```json
-{
-  "message": "Consultation deleted successfully"
-}
-```
 
 ---
 
@@ -1631,46 +1317,8 @@ POST /api/consultation-requests/{id}/submit-report
 }
 ```
 
----
 
-### 8.9 الموافقة على استشارة (Admin)
-```
-POST /api/consultations/{id}/approve
-```
 
-**Headers:** محمية + Admin
-
-**Response (200):**
-```json
-{
-  "message": "Consultation approved successfully"
-}
-```
-
----
-
-### 8.10 رفض استشارة (Admin)
-```
-POST /api/consultations/{id}/reject
-```
-
-**Headers:** محمية + Admin
-
-**Request:**
-```json
-{
-  "reason": "معلومات غير كافية"
-}
-```
-
-**Response (200):**
-```json
-{
-  "message": "Consultation rejected successfully"
-}
-```
-
----
 
 ## 9. Notifications (الإشعارات)
 
@@ -1805,59 +1453,12 @@ POST /api/notifications/mark-all-read
 }
 ```
 
----
-
-## 10. Dashboard (لوحة التحكم)
-
-### 10.1 إحصائيات Dashboard
-```
-GET /api/dashboard/stats
-```
-
-**Headers:** محمية
-
-**Response (200):**
-```json
-{
-  "total_users": 50,
-  "active_users": 45,
-  "farmers": 20,
-  "consultants": 5,
-  "products": 100,
-  "pending_products": 15,
-  "approved_products": 80,
-  "active_auctions": 5,
-  "orders": 200,
-  "pending_orders": 20,
-  "completed_orders": 150,
-  "pending_logistics": 10,
-  "total_consultations": 30,
-  "pending_consultations": 8,
-  "users_growth": 15.5,
-  "users_by_role": {
-    "admin": 2,
-    "farmer": 20,
-    "buyer": 25,
-    "consultant": 3
-  },
-  "products_by_status": {
-    "معلق": 15,
-    "مقبول": 80,
-    "مرفوض": 5
-  },
-  "new_users_last_7_days": [2, 3, 1, 4, 2, 5, 3]
-}
-```
-
----
-
 ## 📝 ملاحظات مهمة
 
 ### أنواع المستخدمين والصلاحيات:
 
 | Role | الصلاحيات |
 |------|-----------|
-| **admin** | الوصول لجميع الـ endpoints + إدارة المستخدمين + الموافقة/الرفض |
 | **farmer** | إنشاء منتجات + طلب استشارات + طلبات لوجستية + إدارة المبيعات |
 | **buyer** | الشراء + المزايدة + طلبات لوجستية |
 | **consultant** | الاستشارات المعينة له + تقديم التقارير |
