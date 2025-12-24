@@ -110,6 +110,14 @@ const routes = [
     meta: { requiresAuth: true, role: 'admin' }
   },
 
+  // مسار الإشعارات
+  {
+    path: '/notifications',
+    name: 'notifications',
+    component: () => import('../components/Notifications/NotificationList.vue'),
+    meta: { requiresAuth: true }
+  },
+
 
 
   // مسارات المزادات

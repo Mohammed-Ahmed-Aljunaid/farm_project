@@ -38,7 +38,7 @@ class Product extends Model implements HasMedia
     /**
      * Append these attributes to JSON response
      */
-    protected $appends = ['image_url', 'images'];
+    protected $appends = ['image_url'];
 
     /**
      * Hide these attributes from JSON response

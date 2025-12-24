@@ -86,6 +86,9 @@ class UserController extends Controller
     {
         $user = User::findOrFail($id);
 
+        // حماية: التحقق من أن المستخدم المراد تعديله هو نفسه المستخدم المسجل حالياً
+        $isCurrentUser = $request->user() && $request->user()->id == $id;
+
         $validated = $request->validate([
             'name' => 'sometimes|string|max:255',
             'email' => ['sometimes', 'email', Rule::unique('users')->ignore($id)],
@@ -105,7 +108,21 @@ class UserController extends Controller
             unset($validated['password']);
         }
 
+        // تحديث البيانات
         $user->update($validated);
+
+        // إذا كان المستخدم المحدث هو نفسه المسجل حالياً وتم تغيير بيانات حساسة
+        if ($isCurrentUser) {
+            // إعادة تحميل بيانات المستخدم في الجلسة الحالية
+            $request->user()->refresh();
+            
+            // إذا تم تغيير كلمة المرور، نحتاج لإعادة المصادقة
+            if (isset($validated['password'])) {
+                // حذف جميع tokens القديمة ما عدا الحالي
+                $currentToken = $request->user()->currentAccessToken();
+                $request->user()->tokens()->where('id', '!=', $currentToken->id)->delete();
+            }
+        }
 
         return response()->json([
             'message' => 'User updated successfully',

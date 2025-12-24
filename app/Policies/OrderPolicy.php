@@ -60,7 +60,9 @@ class OrderPolicy
     public function cancel(User $user, Order $order): bool
     {
         // المشتري أو المسؤول
-        return $user->id === $order->buyer_id || $user->role === 'admin';
+        return $user->id === $order->buyer_id ||
+        $user->id === $order->product->seller_id 
+        || $user->role === 'admin';
     }
 
     /**

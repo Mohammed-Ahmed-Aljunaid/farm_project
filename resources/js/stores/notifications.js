@@ -25,8 +25,8 @@ export const useNotificationsStore = defineStore('notifications', {
             try {
                 const response = await axios.get('/api/notifications', { params });
                 this.notifications = response.data.data || response.data;
-                // حساب غير المقرؤة
-                this.unreadCount = this.notifications.filter(n => !n.read_at).length;
+                // حساب غير المقرؤة - استخدام is_read بدلاً من read_at
+                this.unreadCount = this.notifications.filter(n => !n.is_read).length;
                 return response.data;
             } catch (error) {
                 this.error = error.response?.data?.message || 'فشل في جلب الإشعارات';
@@ -44,18 +44,18 @@ export const useNotificationsStore = defineStore('notifications', {
             try {
                 // تحديث محلي فوري لتحسين الاستجابة
                 const notification = this.notifications.find(n => n.id === id);
-                if (notification && !notification.read_at) {
-                    notification.read_at = new Date().toISOString();
+                if (notification && !notification.is_read) {
+                    notification.is_read = true;
                     this.unreadCount = Math.max(0, this.unreadCount - 1);
                 }
 
-                const response = await axios.put(`/api/notifications/${id}`, { read: true });
+                const response = await axios.put(`/api/notifications/${id}`, { is_read: true });
                 return response.data;
             } catch (error) {
                 // تراجع في حالة الخطأ
                 const notification = this.notifications.find(n => n.id === id);
                 if (notification) {
-                    notification.read_at = null; // إعادة تعيين
+                    notification.is_read = false; // إعادة تعيين
                     this.unreadCount++;
                 }
                 this.error = error.response?.data?.message || 'فشل في تحديث حالة الإشعار';
@@ -72,7 +72,7 @@ export const useNotificationsStore = defineStore('notifications', {
 
             try {
                 // تحديث محلي
-                this.notifications.forEach(n => n.read_at = new Date().toISOString());
+                this.notifications.forEach(n => n.is_read = true);
                 this.unreadCount = 0;
 
                 await axios.post('/api/notifications/mark-all-read');
@@ -95,7 +95,7 @@ export const useNotificationsStore = defineStore('notifications', {
             try {
                 await axios.delete(`/api/notifications/${id}`);
                 const notification = this.notifications.find(n => n.id === id);
-                if (notification && !notification.read_at) {
+                if (notification && !notification.is_read) {
                     this.unreadCount = Math.max(0, this.unreadCount - 1);
                 }
                 this.notifications = this.notifications.filter(n => n.id !== id);

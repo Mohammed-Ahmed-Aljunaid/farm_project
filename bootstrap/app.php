@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
             // Legacy/Custom Middleware (Keep if needed, remove if obsolete)
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
             'is.active' => \App\Http\Middleware\IsActiveMiddleware::class,
+            'prevent.user.deletion' => \App\Http\Middleware\PreventUserDeletionWithData::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

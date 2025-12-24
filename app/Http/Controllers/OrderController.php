@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use Illuminate\Http\Request;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
 
 class OrderController extends Controller
 {
+    use AuthorizesRequests;
     public function index(Request $request)
     {
         $query = Order::with(['buyer', 'product.seller']);

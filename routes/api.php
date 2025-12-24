@@ -114,7 +114,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware(['role:admin'])->group(function () {
         // إدارة المستخدمين
         Route::post('users/{id}/toggle-status', [\App\Http\Controllers\UserController::class, 'toggleStatus']);
-        Route::apiResource('users', \App\Http\Controllers\UserController::class);
+        Route::apiResource('users', \App\Http\Controllers\UserController::class)
+            ->middleware(['prevent.user.deletion']);
         
         // الموافقة/الرفض على المنتجات
         Route::post('products/{id}/approve', [\App\Http\Controllers\ProductController::class, 'approve']);

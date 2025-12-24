@@ -82,6 +82,23 @@ class ProductController extends Controller
                 ->toMediaCollection('products');
         }
 
+        // إرسال إشعار للـ Admin
+        $admins = \App\Models\User::where('role', 'admin')->get();
+        foreach ($admins as $admin) {
+            \App\Models\Notification::create([
+                'user_id' => $admin->id,
+                'type' => 'new_product',
+                'title' => 'منتج جديد بانتظار الموافقة',
+                'body' => "تم إضافة منتج جديد '{$product->name}' من قبل {$request->user()->name} ويحتاج للموافقة",
+                'data' => json_encode([
+                    'product_id' => $product->id,
+                    'product_name' => $product->name,
+                    'seller_id' => $product->seller_id,
+                    'seller_name' => $request->user()->name
+                ])
+            ]);
+        }
+
         return response()->json([
             'message' => 'Product created successfully',
             'product' => $product
@@ -246,7 +263,19 @@ class ProductController extends Controller
     public function approve($id)
     {
         $product = Product::findOrFail($id);
-        $product->update(['status' => 'approved']);
+        $product->update(['status' => 'approved', 'admin_approval_date' => now()]);
+
+        // إنشاء إشعار للبائع
+        \App\Models\Notification::create([
+            'user_id' => $product->seller_id,
+            'title' => 'تمت الموافقة على منتجك',
+            'body' => "تمت الموافقة على منتجك '{$product->name}' وأصبح متاحاً للعرض في المتجر",
+            'type' => 'product_approved',
+            'data' => json_encode([
+                'product_id' => $product->id,
+                'product_name' => $product->name
+            ])
+        ]);
 
         return response()->json([
             'message' => 'Product approved successfully',
@@ -267,6 +296,19 @@ class ProductController extends Controller
         $product->update([
             'status' => 'rejected',
             'rejection_reason' => $validated['reason'] ?? null
+        ]);
+
+        // إنشاء إشعار للبائع
+        \App\Models\Notification::create([
+            'user_id' => $product->seller_id,
+            'title' => 'تم رفض منتجك',
+            'body' => "تم رفض منتجك '{$product->name}'. السبب: " . ($validated['reason'] ?? 'لم يتم تحديد سبب'),
+            'type' => 'product_rejected',
+            'data' => json_encode([
+                'product_id' => $product->id,
+                'product_name' => $product->name,
+                'reason' => $validated['reason'] ?? null
+            ])
         ]);
 
         return response()->json([

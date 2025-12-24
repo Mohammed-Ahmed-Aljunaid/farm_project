@@ -68,6 +68,17 @@ class User extends Authenticatable implements MustVerifyEmail, HasMedia
                 $user->assignRole($user->role);
             }
         });
+
+        // عند تحديث مستخدم، نتحقق من تغيير الدور ونحدثه في Spatie
+        static::updating(function ($user) {
+            // التحقق من تغيير حقل role
+            if ($user->isDirty('role') && $user->role) {
+                // حذف جميع الأدوار القديمة
+                $user->syncRoles([]);
+                // تعيين الدور الجديد
+                $user->assignRole($user->role);
+            }
+        });
     }
 
     // Relationships

@@ -40,15 +40,15 @@
                 v-for="notification in notifications"
                 :key="notification.id"
                 class="notification-item"
-                :class="{ 'unread': !notification.read_at }"
+                :class="{ 'unread': !notification.is_read }"
               >
                 <div class="notification-content">
-                  <div class="notification-message">{{ notification.data?.message || notification.message }}</div>
+                  <div class="notification-message">{{ notification.body || notification.title }}</div>
                   <div class="notification-time">{{ formatTime(notification.created_at) }}</div>
                 </div>
 
                 <button
-                  v-if="!notification.read_at"
+                  v-if="!notification.is_read"
                   @click="markAsRead(notification.id)"
                   class="mark-read-btn"
                 >
