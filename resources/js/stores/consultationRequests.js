@@ -139,6 +139,56 @@ export const useConsultationRequestsStore = defineStore('consultationRequests', 
             } finally {
                 this.loading = false;
             }
+        },
+
+        async approveConsultation(id, consultantId) {
+            this.loading = true;
+            this.error = null;
+
+            try {
+                const response = await axios.post(`/api/consultations/${id}/approve`, {
+                    consultant_id: consultantId
+                });
+
+                // تحديث الطلب في القائمة
+                const index = this.consultationRequests.findIndex(req => req.id === id);
+                if (index !== -1) {
+                    this.consultationRequests[index] = response.data.data || response.data;
+                }
+
+                return response.data;
+            } catch (error) {
+                this.error = error.response?.data?.message || 'فشل في الموافقة على الطلب';
+                console.error('Error approving consultation:', error);
+                throw error;
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        async rejectConsultation(id, reason) {
+            this.loading = true;
+            this.error = null;
+
+            try {
+                const response = await axios.post(`/api/consultations/${id}/reject`, {
+                    rejection_reason: reason
+                });
+
+                // تحديث الطلب في القائمة
+                const index = this.consultationRequests.findIndex(req => req.id === id);
+                if (index !== -1) {
+                    this.consultationRequests[index] = response.data.data || response.data;
+                }
+
+                return response.data;
+            } catch (error) {
+                this.error = error.response?.data?.message || 'فشل في رفض الطلب';
+                console.error('Error rejecting consultation:', error);
+                throw error;
+            } finally {
+                this.loading = false;
+            }
         }
     }
 });

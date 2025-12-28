@@ -56,19 +56,24 @@ class BidController extends Controller
         }
 
         // التحقق من أن المزاد نشط (ضمن الوقت المحدد)
-        $now = now();
+        $now = \Carbon\Carbon::now();
+        $auctionStart = \Carbon\Carbon::parse($product->auction_start);
+        $auctionEnd = \Carbon\Carbon::parse($product->auction_end);
         
-        if ($now < $product->auction_start) {
+        if ($now->lt($auctionStart)) {
             return response()->json([
                 'message' => 'المزاد لم يبدأ بعد',
-                'auction_start' => $product->auction_start->format('Y-m-d H:i:s')
+                'current_time' => $now->format('Y-m-d H:i:s'),
+                'auction_start' => $auctionStart->format('Y-m-d H:i:s'),
+                'difference_seconds' => $now->diffInSeconds($auctionStart, false)
             ], 400);
         }
         
-        if ($now > $product->auction_end) {
+        if ($now->gt($auctionEnd)) {
             return response()->json([
                 'message' => 'المزاد انتهى',
-                'auction_end' => $product->auction_end->format('Y-m-d H:i:s')
+                'current_time' => $now->format('Y-m-d H:i:s'),
+                'auction_end' => $auctionEnd->format('Y-m-d H:i:s')
             ], 400);
         }
 
@@ -222,7 +227,7 @@ class BidController extends Controller
      */
     public function myBids(Request $request)
     {
-        $bids = Bid::where('user_id', $request->user()->id)
+        $bids = Bid::where('buyer_id', $request->user()->id)
             ->with(['product.seller'])
             ->orderBy('created_at', 'desc')
             ->paginate(10);
@@ -235,7 +240,7 @@ class BidController extends Controller
      */
     public function wonAuctions(Request $request)
     {
-        $bids = Bid::where('user_id', $request->user()->id)
+        $bids = Bid::where('buyer_id', $request->user()->id)
             ->where('is_winner', true)
             ->with(['product.seller'])
             ->orderBy('created_at', 'desc')
@@ -249,7 +254,7 @@ class BidController extends Controller
      */
     public function lostAuctions(Request $request)
     {
-        $bids = Bid::where('user_id', $request->user()->id)
+        $bids = Bid::where('buyer_id', $request->user()->id)
             ->where('is_winner', false)
             ->whereHas('product', function($query) {
                 $query->where('status', 'expired');

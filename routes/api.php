@@ -34,7 +34,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // ========================================
     Route::middleware(['role:buyer'])->group(function () {
         // المزايدات
-        Route::post('bids', [\App\Http\Controllers\BidController::class, 'create']);
+        Route::post('bids', [\App\Http\Controllers\BidController::class, 'store']);
         Route::put('bids/{id}', [\App\Http\Controllers\BidController::class, 'update']);
         Route::delete('bids/{id}', [\App\Http\Controllers\BidController::class, 'destroy']);
         Route::get('bids/my-bids', [\App\Http\Controllers\BidController::class, 'myBids']);

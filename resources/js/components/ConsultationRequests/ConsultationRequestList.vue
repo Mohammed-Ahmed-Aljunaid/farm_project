@@ -400,26 +400,57 @@ export default {
     };
 
     const acceptRequest = async (id) => {
-      if (!confirm('هل أنت متأكد من قبول هذا الطلب؟')) return;
+      // عرض قائمة المستشارين للاختيار
+      if (consultants.value.length === 0) {
+        alert('لا يوجد مستشارون متاحون. يرجى إضافة مستشار أولاً.');
+        return;
+      }
+
+      // إنشاء قائمة بأسماء المستشارين
+      let consultantsList = 'اختر المستشار:\n\n';
+      consultants.value.forEach((c, index) => {
+        consultantsList += `${index + 1}. ${c.name}\n`;
+      });
+
+      const choice = prompt(consultantsList + '\nأدخل رقم المستشار:');
+      if (!choice) return;
+
+      const consultantIndex = parseInt(choice) - 1;
+      if (consultantIndex < 0 || consultantIndex >= consultants.value.length) {
+        alert('اختيار غير صحيح');
+        return;
+      }
+
+      const consultantId = consultants.value[consultantIndex].id;
+
+      if (!confirm(`هل أنت متأكد من الموافقة وتعيين: ${consultants.value[consultantIndex].name}؟`)) return;
 
       try {
-        await store.updateStatus(id, 'pending'); // يبقى pending حتى يتم تعيين مستشار
+        await axios.post(`/api/consultations/${id}/approve`, {
+          consultant_id: consultantId
+        });
         await fetchRequests();
-        alert('تم قبول الطلب بنجاح. يمكنك الآن تعيين مستشار.');
+        alert('✅ تمت الموافقة وتعيين المستشار بنجاح');
       } catch (err) {
-        alert('فشل في قبول الطلب');
+        console.error('Error approving request:', err);
+        const errorMsg = err.response?.data?.message || 'فشل في الموافقة على الطلب';
+        alert('❌ ' + errorMsg);
       }
     };
 
     const rejectRequest = async (id) => {
-      if (!confirm('هل أنت متأكد من رفض هذا الطلب؟')) return;
+      const reason = prompt('يرجى كتابة سبب الرفض:');
+      if (!reason) return;
 
       try {
-        await store.updateStatus(id, 'cancelled');
+        await axios.post(`/api/consultations/${id}/reject`, {
+          rejection_reason: reason
+        });
         await fetchRequests();
-        alert('تم رفض الطلب');
+        alert('✅ تم رفض الطلب بنجاح');
       } catch (err) {
-        alert('فشل في رفض الطلب');
+        console.error('Error rejecting request:', err);
+        alert('❌ فشل في رفض الطلب');
       }
     };
 

@@ -173,7 +173,8 @@
                 <th>نوع المنتج</th>
                 <th>الكمية</th>
                 <th>السعر الأساسي</th>
-                <th>المزايدة الحالية</th>
+                <th>أعلى مزايدة</th>
+                <th>الفائز</th>
                 <th>تاريخ البداية</th>
                 <th>تاريخ النهاية</th>
                 <th>البائع</th>
@@ -184,7 +185,7 @@
             <tbody>
               <tr v-for="auction in auctions" :key="auction.id">
                 <td class="title-cell">
-                  <div class="auction-title">{{ auction.title }}</div>
+                  <div class="auction-title">{{ auction.name }}</div>
                   <div class="auction-description">{{ truncateText(auction.description, 50) }}</div>
                 </td>
                 <td class="type-cell">
@@ -202,15 +203,24 @@
                 </td>
                 <td class="price-cell">
                   <div class="price-info">
-                    <span class="price-value">{{ formatCurrency(auction.starting_price) }}</span>
+                    <span class="price-value">{{ formatCurrency(auction.min_bid) }}</span>
                   </div>
                 </td>
                 <td class="bid-cell">
                   <div class="bid-info">
-                    <span v-if="auction.current_bid" class="bid-value text-success">
-                      {{ formatCurrency(auction.current_bid) }}
+                    <span v-if="auction.highest_bid && auction.highest_bid > auction.min_bid" class="bid-value text-success">
+                      {{ formatCurrency(auction.highest_bid) }}
                     </span>
                     <span v-else class="no-bid">لا توجد مزايدات</span>
+                  </div>
+                </td>
+                <td class="winner-cell">
+                  <div class="winner-info">
+                    <span v-if="auction.current_winner" class="winner-name">
+                      <i class="fas fa-trophy text-warning"></i>
+                      {{ auction.current_winner.name }}
+                    </span>
+                    <span v-else class="no-winner">-</span>
                   </div>
                 </td>
                 <td class="date-cell">
@@ -233,8 +243,8 @@
                 </td>
                 <td class="status-cell">
                   <div class="status-indicator">
-                    <div class="status-dot" :class="getStatusClass(auction.status)"></div>
-                    <span class="status-text">{{ getStatusLabel(auction.status) }}</span>
+                    <div class="status-dot" :class="getStatusClass(auction.auction_status || auction.status)"></div>
+                    <span class="status-text">{{ getStatusLabel(auction.auction_status || auction.status) }}</span>
                   </div>
                 </td>
                 <td class="actions-cell">

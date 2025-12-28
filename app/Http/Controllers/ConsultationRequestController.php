@@ -213,4 +213,96 @@ class ConsultationRequestController extends Controller
             'data' => $consultation->fresh(['farmer', 'consultant'])
         ]);
     }
+
+    /**
+     * Approve consultation request
+     */
+    public function approve(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'consultant_id' => 'required|exists:users,id'
+        ]);
+        
+        $consultation = ConsultationRequest::findOrFail($id);
+        
+        // التحقق من أن المستشار لديه دور consultant
+        $consultant = \App\Models\User::findOrFail($validated['consultant_id']);
+        if (!$consultant->hasRole('consultant')) {
+            return response()->json([
+                'message' => 'المستخدم المحدد ليس مستشاراً'
+            ], 422);
+        }
+        
+        $consultation->update([
+            'status' => 'approved',
+            'consultant_id' => $validated['consultant_id']
+        ]);
+        
+        // إرسال إشعار للمزارع
+        if ($consultation->farmer) {
+            \App\Models\Notification::create([
+                'user_id' => $consultation->farmer_id,
+                'type' => 'consultation_approved',
+                'title' => 'تمت الموافقة على طلب الاستشارة',
+                'body' => "تمت الموافقة على طلب الاستشارة وتم تعيين المستشار: " . $consultant->name,
+                'data' => json_encode([
+                    'consultation_id' => $consultation->id,
+                    'consultant_id' => $consultant->id
+                ])
+            ]);
+        }
+        
+        // إرسال إشعار للمستشار
+        \App\Models\Notification::create([
+            'user_id' => $consultant->id,
+            'type' => 'consultation_assigned',
+            'title' => 'تم تعيينك لاستشارة جديدة',
+            'body' => "تم تعيينك لاستشارة من المزارع: " . $consultation->farmer->name,
+            'data' => json_encode([
+                'consultation_id' => $consultation->id,
+                'farmer_id' => $consultation->farmer_id
+            ])
+        ]);
+        
+        return response()->json([
+            'message' => 'Consultation approved and consultant assigned successfully',
+            'data' => $consultation->fresh(['farmer', 'consultant'])
+        ]);
+    }
+
+    /**
+     * Reject consultation request
+     */
+    public function reject(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'rejection_reason' => 'nullable|string|max:500'
+        ]);
+        
+        $consultation = ConsultationRequest::findOrFail($id);
+        
+        $consultation->update([
+            'status' => 'rejected',
+            'notes' => $validated['rejection_reason'] ?? 'تم رفض الطلب'
+        ]);
+        
+        // إرسال إشعار للمزارع
+        if ($consultation->farmer) {
+            \App\Models\Notification::create([
+                'user_id' => $consultation->farmer_id,
+                'type' => 'consultation_rejected',
+                'title' => 'تم رفض طلب الاستشارة',
+                'body' => "تم رفض طلب الاستشارة: " . ($validated['rejection_reason'] ?? 'غير محدد'),
+                'data' => json_encode([
+                    'consultation_id' => $consultation->id,
+                    'reason' => $validated['rejection_reason'] ?? null
+                ])
+            ]);
+        }
+        
+        return response()->json([
+            'message' => 'Consultation rejected successfully',
+            'data' => $consultation->fresh(['farmer', 'consultant'])
+        ]);
+    }
 }

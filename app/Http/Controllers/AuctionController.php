@@ -40,7 +40,15 @@ class AuctionController extends Controller
             
             $auction->highest_bid = $highestBid ? $highestBid->amount : $auction->min_bid;
             $auction->total_bids = $auction->bids()->count();
-            $auction->current_winner = $highestBid ? $highestBid->buyer : null;
+            
+            // تحديد الفائز للمزادات المنتهية
+            if ($auction->auction_end <= now() && $highestBid) {
+                $auction->current_winner = $highestBid->buyer;
+                $auction->auction_status = 'completed';
+            } else {
+                $auction->current_winner = $highestBid ? $highestBid->buyer : null;
+                $auction->auction_status = $auction->auction_end > now() ? 'active' : 'ended';
+            }
             
             // حساب الوقت المتبقي
             if ($auction->auction_end > now()) {

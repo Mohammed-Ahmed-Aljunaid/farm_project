@@ -6,8 +6,8 @@
             <i class="fas fa-gavel agricultural-icon"></i>
             <h3 class="card-title">تفاصيل المزاد</h3>
             <div class="auction-status" v-if="auction">
-              <span class="status-badge" :class="auction.status">
-                {{ getStatusLabel(auction.status) }}
+              <span class="status-badge" :class="auction.auction_status || auction.status">
+                {{ getStatusLabel(auction.auction_status || auction.status) }}
               </span>
             </div>
           </div>
@@ -53,11 +53,11 @@
           <!-- رأس المزاد -->
           <div class="auction-header">
             <div class="auction-title-section">
-              <h1 class="auction-title">{{ auction.title }}</h1>
+              <h1 class="auction-title">{{ auction.name }}</h1>
               <div class="auction-meta">
                 <span class="meta-item">
                   <i class="fas fa-user-tie"></i>
-                  {{ auction.farmer?.name || 'غير محدد' }}
+                  {{ auction.seller?.name || 'غير محدد' }}
                 </span>
                 <span class="meta-item">
                   <i class="fas fa-map-marker-alt"></i>
@@ -73,7 +73,7 @@
             <div class="auction-stats">
               <div class="stat-item">
                 <div class="stat-label">المزايدات</div>
-                <div class="stat-value">{{ auction.bids?.length || 0 }}</div>
+                <div class="stat-value">{{ auction.total_bids || 0 }}</div>
               </div>
               <div class="stat-item">
                 <div class="stat-label">المشاهدات</div>
@@ -154,12 +154,20 @@
                 <div class="pricing-grid">
                   <div class="price-item starting">
                     <div class="price-label">السعر الأساسي</div>
-                    <div class="price-value">{{ formatPrice(auction.starting_price) }}</div>
+                    <div class="price-value">{{ formatPrice(auction.min_bid) }}</div>
                   </div>
 
-                  <div class="price-item current" v-if="auction.current_bid">
-                    <div class="price-label">السعر الحالي</div>
-                    <div class="price-value">{{ formatPrice(auction.current_bid) }}</div>
+                  <div class="price-item current" v-if="auction.highest_bid && auction.highest_bid > auction.min_bid">
+                    <div class="price-label">أعلى مزايدة</div>
+                    <div class="price-value">{{ formatPrice(auction.highest_bid) }}</div>
+                  </div>
+
+                  <div class="price-item winner" v-if="auction.current_winner">
+                    <div class="price-label">
+                      <i class="fas fa-trophy"></i>
+                      الفائز
+                    </div>
+                    <div class="price-value">{{ auction.current_winner.name }}</div>
                   </div>
 
                   <div class="price-item increment">
@@ -184,7 +192,7 @@
                     </div>
                     <div class="time-details">
                       <div class="time-label">تاريخ البدء</div>
-                      <div class="time-value">{{ formatDateTime(auction.start_date) }}</div>
+                      <div class="time-value">{{ formatDateTime(auction.auction_start) }}</div>
                     </div>
                   </div>
 
@@ -194,14 +202,14 @@
                     </div>
                     <div class="time-details">
                       <div class="time-label">تاريخ الانتهاء</div>
-                      <div class="time-value">{{ formatDateTime(auction.end_date) }}</div>
+                      <div class="time-value">{{ formatDateTime(auction.auction_end) }}</div>
                     </div>
                   </div>
 
                   <div class="time-status" v-if="auction.status === 'active'">
                     <div class="remaining-time">
                       <i class="fas fa-hourglass-half"></i>
-                      <span>الوقت المتبقي: {{ calculateRemainingTime(auction.end_date) }}</span>
+                      <span>الوقت المتبقي: {{ calculateRemainingTime(auction.auction_end) }}</span>
                     </div>
                   </div>
                 </div>
@@ -210,19 +218,19 @@
           </div>
 
           <!-- المزايدات -->
-          <div v-if="auction.bids && auction.bids.length > 0" class="bids-section">
+          <div v-if="auction.bid_history && auction.bid_history.length > 0" class="bids-section">
             <div class="section-header">
               <i class="fas fa-gavel section-icon"></i>
               <h4 class="section-title">العروض المقدمة</h4>
-              <div class="section-badge">{{ auction.bids.length }} مزايدة</div>
+              <div class="section-badge">{{ auction.total_bids || 0 }} مزايدة</div>
             </div>
 
             <div class="bids-container">
               <div class="bids-list">
-                <div v-for="(bid, index) in auction.bids"
+                <div v-for="(bid, index) in auction.bid_history"
                      :key="bid.id"
                      class="bid-item"
-                     :class="{ 'winning-bid': bid.is_winning, 'top-bid': index === 0 }">
+                     :class="{ 'winning-bid': bid.is_winner, 'top-bid': index === 0 }">
                   <div class="bid-rank" v-if="index < 3">
                     <span class="rank-number">{{ index + 1 }}</span>
                   </div>
@@ -232,8 +240,8 @@
                       <i class="fas fa-user"></i>
                     </div>
                     <div class="user-info">
-                      <div class="user-name">{{ bid.user?.name || 'مستخدم' }}</div>
-                      <div class="user-type">{{ getUserRoleLabel(bid.user?.role) }}</div>
+                      <div class="user-name">{{ bid.buyer?.name || 'مستخدم' }}</div>
+                      <div class="user-type">{{ getUserRoleLabel(bid.buyer?.role) }}</div>
                     </div>
                   </div>
 
