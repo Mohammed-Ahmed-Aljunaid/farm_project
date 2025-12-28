@@ -13,7 +13,7 @@ class AuctionController extends Controller
     public function index(Request $request)
     {
         $query = Product::where('sales_method', 'auction')
-            ->with(['seller', 'media', 'bids']);
+            ->with(['seller', 'media']);
 
         // Filter by status
         if ($request->has('status')) {
@@ -21,6 +21,11 @@ class AuctionController extends Controller
                 $query->where('status', 'approved')
                     ->where('auction_start', '<=', now())
                     ->where('auction_end', '>', now());
+            } elseif ($request->status === 'upcoming') {
+                $query->where('status', 'approved')
+                    ->where('auction_start', '>', now());
+            } elseif ($request->status === 'ended') {
+                $query->where('auction_end', '<=', now());
             } else {
                 $query->where('status', $request->status);
             }
@@ -28,6 +33,24 @@ class AuctionController extends Controller
 
         $auctions = $query->orderBy('auction_end', 'asc')
             ->paginate(15);
+
+        // إضافة معلومات المزايدات لكل مزاد
+        $auctions->getCollection()->transform(function ($auction) {
+            $highestBid = $auction->bids()->orderBy('amount', 'desc')->first();
+            
+            $auction->highest_bid = $highestBid ? $highestBid->amount : $auction->min_bid;
+            $auction->total_bids = $auction->bids()->count();
+            $auction->current_winner = $highestBid ? $highestBid->buyer : null;
+            
+            // حساب الوقت المتبقي
+            if ($auction->auction_end > now()) {
+                $auction->time_remaining = now()->diffInSeconds($auction->auction_end);
+            } else {
+                $auction->time_remaining = 0;
+            }
+            
+            return $auction;
+        });
 
         return response()->json($auctions);
     }
@@ -38,8 +61,35 @@ class AuctionController extends Controller
     public function show($id)
     {
         $auction = Product::where('sales_method', 'auction')
-            ->with(['seller', 'media', 'bids.user'])
+            ->with(['seller', 'media'])
             ->findOrFail($id);
+
+        // جلب المزايدات مع معلومات المزايدين
+        $bids = $auction->bids()
+            ->with('buyer:id,name,email')
+            ->orderBy('amount', 'desc')
+            ->get();
+
+        $highestBid = $bids->first();
+        
+        // إضافة معلومات إضافية
+        $auction->highest_bid = $highestBid ? $highestBid->amount : $auction->min_bid;
+        $auction->total_bids = $bids->count();
+        $auction->current_winner = $highestBid ? $highestBid->buyer : null;
+        $auction->bid_history = $bids;
+        
+        // حالة المزاد
+        $now = now();
+        if ($now < $auction->auction_start) {
+            $auction->auction_status = 'upcoming';
+            $auction->time_until_start = $now->diffInSeconds($auction->auction_start);
+        } elseif ($now > $auction->auction_end) {
+            $auction->auction_status = 'ended';
+            $auction->time_remaining = 0;
+        } else {
+            $auction->auction_status = 'active';
+            $auction->time_remaining = $now->diffInSeconds($auction->auction_end);
+        }
 
         return response()->json($auction);
     }

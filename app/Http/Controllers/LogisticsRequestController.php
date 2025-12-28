@@ -40,12 +40,11 @@ class LogisticsRequestController extends Controller
 
     public function store(Request $request)
     {
+        $user = $request->user();
+        
         $validated = $request->validate([
             'type' => 'required|string',
             'details' => 'required|array',
-            'requester_name' => 'required|string',
-            'requester_phone' => 'required|string',
-            'requester_type' => 'required|in:buyer,farmer',
             'needs_transport' => 'boolean',
             'needs_cooling' => 'boolean',
             'needs_packaging' => 'boolean',
@@ -56,13 +55,14 @@ class LogisticsRequestController extends Controller
         ]);
 
         $logistics = LogisticsRequest::create([
-            'buyer_id' => $request->user()->id,
+            'buyer_id' => $user->id,
             'type' => $validated['type'],
             'status' => 'pending',
             'details' => $validated['details'],
-            'requester_name' => $validated['requester_name'],
-            'requester_phone' => $validated['requester_phone'],
-            'requester_type' => $validated['requester_type'],
+            // ملء البيانات تلقائياً من المستخدم المسجل
+            'requester_name' => $user->name,
+            'requester_phone' => $user->phone,
+            'requester_type' => $user->role, // buyer أو farmer تلقائياً من دور المستخدم
             'needs_transport' => $validated['needs_transport'] ?? false,
             'needs_cooling' => $validated['needs_cooling'] ?? false,
             'needs_packaging' => $validated['needs_packaging'] ?? false,

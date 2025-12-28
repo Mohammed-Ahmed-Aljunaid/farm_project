@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 
-// Catch-all route - توجيه جميع المسارات إلى Vue SPA
+// Catch-all route - توجيه جميع المسارات إلى Vue app
 Route::get('/{any}', function () {
     return view('app');
 })->where('any', '.*');

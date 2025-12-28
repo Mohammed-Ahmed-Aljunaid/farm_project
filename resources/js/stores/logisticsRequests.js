@@ -27,6 +27,26 @@ export const useLogisticsRequestsStore = defineStore('logisticsRequests', {
             } finally {
                 this.loading = false;
             }
+        },
+
+        async respondToRequest(id, responseData) {
+            this.loading = true;
+            try {
+                const response = await axios.post(`/api/logistics-requests/${id}/respond`, responseData);
+
+                // Update the request in the store
+                const index = this.requests.findIndex(r => r.id === id);
+                if (index !== -1) {
+                    this.requests[index] = response.data.data;
+                }
+
+                return response.data;
+            } catch (error) {
+                this.error = error.response?.data?.message || 'Failed to send response';
+                throw error;
+            } finally {
+                this.loading = false;
+            }
         }
     }
 });

@@ -44,9 +44,6 @@ Route::middleware('auth:sanctum')->group(function () {
         // الطلبات (الشراء)
         Route::post('orders', [\App\Http\Controllers\OrderController::class, 'store']);
         Route::get('orders/my-purchases', [\App\Http\Controllers\OrderController::class, 'myPurchases']);
-        
-        // الخدمات اللوجستية
-        Route::apiResource('logistics-requests', \App\Http\Controllers\LogisticsRequestController::class);
     });
     
     // مسارات خاصة بالمزارعين/البائعين فقط (Farmer Only)
@@ -67,6 +64,17 @@ Route::middleware('auth:sanctum')->group(function () {
         // الاستشارات (طلب استشارة)
         Route::post('consultation-requests', [\App\Http\Controllers\ConsultationRequestController::class, 'store']);
         Route::get('consultation-requests/my-consultations', [\App\Http\Controllers\ConsultationRequestController::class, 'myConsultations']);
+    });
+    
+    // مسارات مشتركة بين المشتري والمزارع (Buyer & Farmer)
+    // ========================================
+    Route::middleware(['role:buyer|farmer'])->group(function () {
+        // الخدمات اللوجستية (متاحة للمشتري والمزارع)
+        Route::post('logistics-requests', [\App\Http\Controllers\LogisticsRequestController::class, 'store']);
+        Route::get('logistics-requests/my-requests', [\App\Http\Controllers\LogisticsRequestController::class, 'myRequests']);
+        Route::get('logistics-requests/{id}', [\App\Http\Controllers\LogisticsRequestController::class, 'show']);
+        Route::put('logistics-requests/{id}', [\App\Http\Controllers\LogisticsRequestController::class, 'update']);
+        Route::delete('logistics-requests/{id}', [\App\Http\Controllers\LogisticsRequestController::class, 'destroy']);
     });
     
     // مسارات خاصة بالاستشاريين فقط (Consultant Only)

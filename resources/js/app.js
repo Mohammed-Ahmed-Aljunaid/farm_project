@@ -30,7 +30,7 @@ axios.interceptors.response.use(
     if (error.response?.status === 401 || error.response?.status === 403) {
       localStorage.removeItem('token');
       delete axios.defaults.headers.common['Authorization'];
-      
+
       if (!window.location.pathname.includes('/login')) {
         window.location.href = '/login';
       }
@@ -51,6 +51,32 @@ app.mount('#app');
 const authStore = useAuthStore();
 authStore.initialize().catch(error => {
   console.error('Failed to initialize auth store:', error);
+});
+
+// إصلاح مشكلة تعليق الصفحات - تنظيف عام للـ Modals
+router.afterEach(() => {
+  // تنظيف بعد كل انتقال بين الصفحات
+  setTimeout(() => {
+    document.body.classList.remove('modal-open');
+    document.body.style.overflow = '';
+    document.body.style.paddingRight = '';
+
+    const backdrops = document.querySelectorAll('.modal-backdrop');
+    backdrops.forEach(backdrop => backdrop.remove());
+
+    const openModals = document.querySelectorAll('.modal.show');
+    openModals.forEach(modal => {
+      modal.classList.remove('show');
+      modal.style.display = 'none';
+    });
+  }, 100);
+});
+
+// تنظيف عند تحميل الصفحة
+window.addEventListener('load', () => {
+  document.body.classList.remove('modal-open');
+  document.body.style.overflow = '';
+  document.body.style.paddingRight = '';
 });
 
 export default app;

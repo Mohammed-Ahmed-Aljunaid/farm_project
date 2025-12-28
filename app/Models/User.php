@@ -42,6 +42,10 @@ class User extends Authenticatable implements MustVerifyEmail, HasMedia
     protected $hidden = [
         'password',
         'remember_token',
+        'latitude',
+        'longitude',
+        'experience_years',
+        'farming_type',
     ];
 
     protected $casts = [
@@ -125,7 +129,7 @@ class User extends Authenticatable implements MustVerifyEmail, HasMedia
             'admin' => 'مدير النظام',
             'farmer' => 'مزارع / بائع',
             'consultant' => 'استشاري',
-            'buyer' => 'مشتري', // تغيير من 'user' إلى 'buyer'
+            'buyer' => 'مشتري', 
             default => 'مستخدم'
         };
     }

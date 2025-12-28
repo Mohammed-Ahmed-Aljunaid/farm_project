@@ -145,6 +145,18 @@ class ConsultationRequestController extends Controller
         $validated = $request->validate([
             'report' => 'required|string',
             'status' => 'sometimes|in:completed,rejected',
+            
+            // حقول اختيارية للاستشارة الخدمية
+            'soil_type' => 'nullable|string',
+            'suitable_crops' => 'nullable|string',
+            'requirements' => 'nullable|string',
+            
+            // حقول اختيارية للاستشارة الزراعية
+            'crop_quality' => 'nullable|string',
+            
+            // حقول مشتركة
+            'notes' => 'nullable|string',
+            'consultation_date' => 'nullable|date',
         ]);
 
         $consultation = ConsultationRequest::with(['farmer'])->findOrFail($id);
@@ -154,10 +166,33 @@ class ConsultationRequestController extends Controller
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
-        $consultation->update([
+        // تحديث البيانات الأساسية
+        $updateData = [
             'report' => $validated['report'],
             'status' => $validated['status'] ?? 'completed',
-        ]);
+        ];
+        
+        // إضافة الحقول الاختيارية إذا كانت موجودة
+        if (isset($validated['soil_type'])) {
+            $updateData['soil_type'] = $validated['soil_type'];
+        }
+        if (isset($validated['suitable_crops'])) {
+            $updateData['suitable_crops'] = $validated['suitable_crops'];
+        }
+        if (isset($validated['requirements'])) {
+            $updateData['requirements'] = $validated['requirements'];
+        }
+        if (isset($validated['crop_quality'])) {
+            $updateData['crop_quality'] = $validated['crop_quality'];
+        }
+        if (isset($validated['notes'])) {
+            $updateData['notes'] = $validated['notes'];
+        }
+        if (isset($validated['consultation_date'])) {
+            $updateData['consultation_date'] = $validated['consultation_date'];
+        }
+        
+        $consultation->update($updateData);
 
         // إرسال إشعار للمزارع
         if ($consultation->farmer) {

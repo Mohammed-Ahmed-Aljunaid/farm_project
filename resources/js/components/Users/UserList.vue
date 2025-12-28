@@ -306,6 +306,7 @@
   import { useUsersStore } from '@/stores/users';
   import { ref, reactive, onMounted } from 'vue';
   import { Modal } from 'bootstrap';
+  import { closeModalProperly, openModalProperly } from '@/utils/modalHelper';
 
   export default {
     name: 'UserList',
@@ -406,8 +407,29 @@
           } else {
             await usersStore.createUser(currentUser);
           }
-          const modal = Modal.getInstance(document.getElementById('userModal'));
-          modal.hide();
+          
+          // إغلاق Modal
+          const modalElement = document.getElementById('userModal');
+          const modal = Modal.getInstance(modalElement);
+          if (modal) {
+            modal.hide();
+          }
+          
+          // تنظيف فوري
+          document.body.classList.remove('modal-open');
+          document.body.style.overflow = '';
+          document.body.style.paddingRight = '';
+          
+          // تنظيف متأخر (للتأكد)
+          setTimeout(() => {
+            document.body.classList.remove('modal-open');
+            document.body.style.overflow = '';
+            document.body.style.paddingRight = '';
+            
+            const backdrops = document.querySelectorAll('.modal-backdrop');
+            backdrops.forEach(backdrop => backdrop.remove());
+          }, 500);
+          
           fetchUsers();
         } catch (err) {
           error.value = usersStore.getError;
@@ -481,6 +503,31 @@
 
       onMounted(() => {
         fetchUsers();
+        
+        // إصلاح مشكلة تعليق الصفحة - إضافة event listeners للـ Modal
+        const modalElement = document.getElementById('userModal');
+        if (modalElement) {
+          // عند إخفاء Modal
+          modalElement.addEventListener('hidden.bs.modal', () => {
+            // تنظيف كامل
+            document.body.classList.remove('modal-open');
+            document.body.style.overflow = '';
+            document.body.style.paddingRight = '';
+            
+            // إزالة جميع backdrops
+            const backdrops = document.querySelectorAll('.modal-backdrop');
+            backdrops.forEach(backdrop => backdrop.remove());
+          });
+          
+          // عند إغلاق Modal بأي طريقة
+          modalElement.addEventListener('hide.bs.modal', () => {
+            setTimeout(() => {
+              document.body.classList.remove('modal-open');
+              document.body.style.overflow = '';
+              document.body.style.paddingRight = '';
+            }, 100);
+          });
+        }
       });
 
       return {
