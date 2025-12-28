@@ -14,9 +14,9 @@ User::where('email', 'admin@farm.com')->delete();
 
 // إنشاء مستخدم Admin جديد
 $admin = User::create([
-    'name' => 'Admin',
-    'email' => 'admin@farm.com',
-    'password' => bcrypt('admin123'),
+    'name' => 'محمد احمد عبدالجليل الجنيد',
+    'email' => 'modi@gmail.com',
+    'password' => bcrypt('09371234'),
     'phone' => '777777777',
     'city' => 'صنعاء',
     'address' => 'المكتب الرئيسي',

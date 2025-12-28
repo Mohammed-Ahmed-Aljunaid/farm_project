@@ -42,16 +42,22 @@ class ConsultationRequestController extends Controller
     {
         $validated = $request->validate([
             'type' => 'required|in:service,agricultural',
-            'details' => 'required|array',
+            'details' => 'required', // يقبل string أو array
             'notes' => 'nullable|string',
             'consultant_id' => 'nullable|exists:users,id', // Optional request to specific consultant
         ]);
+
+        // تحويل details إلى array إذا كان string
+        $details = $validated['details'];
+        if (is_string($details)) {
+            $details = ['description' => $details];
+        }
 
         $consultation = ConsultationRequest::create([
             'farmer_id' => $request->user()->id,
             'type' => $validated['type'],
             'status' => 'pending',
-            'details' => $validated['details'],
+            'details' => $details,
             'notes' => $validated['notes'] ?? null,
             'consultant_id' => $validated['consultant_id'] ?? null,
         ]);
