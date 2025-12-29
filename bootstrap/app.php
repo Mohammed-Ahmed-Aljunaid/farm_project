@@ -24,6 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'prevent.user.deletion' => \App\Http\Middleware\PreventUserDeletionWithData::class,
         ]);
     })
+    ->withProviders()
     ->withExceptions(function (Exceptions $exceptions): void {
         //
-    })->create();
+    })
+    ->create();

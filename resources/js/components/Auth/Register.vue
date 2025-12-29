@@ -208,21 +208,20 @@
         <div class="form-group">
           <label for="password">كلمة المرور *</label>
           <div class="password-input">
-<div class="password-input">
             <input
               :type="showPassword ? 'text' : 'password'"
               id="password"
               v-model="form.password"
-              class="form-control"
+              class="form-control password-field"
               :class="{ 'is-invalid': errors.password }"
               placeholder="أدخل كلمة المرور (8 أحرف على الأقل)"
               required
             />
-        </div>
             <button
               type="button"
               class="password-toggle"
               @click="showPassword = !showPassword"
+              title="إظهار/إخفاء كلمة المرور"
             >
               <i :class="showPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
             </button>
@@ -240,7 +239,7 @@
               :type="showConfirmPassword ? 'text' : 'password'"
               id="password_confirmation"
               v-model="form.password_confirmation"
-              class="form-control"
+              class="form-control password-field"
               :class="{ 'is-invalid': errors.password_confirmation }"
               placeholder="أعد إدخال كلمة المرور"
               required
@@ -249,6 +248,7 @@
               type="button"
               class="password-toggle"
               @click="showConfirmPassword = !showConfirmPassword"
+              title="إظهار/إخفاء كلمة المرور"
             >
               <i :class="showConfirmPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
             </button>
@@ -258,8 +258,8 @@
           </div>
         </div>
 
-        <!-- شروط الاستخدام-->
-         <div class="form-group">
+        <!-- شروط الاستخدام -->
+        <div class="form-group">
           <div class="custom-control custom-checkbox">
             <input
               type="checkbox"
@@ -269,11 +269,13 @@
               required
             />
             <label class="custom-control-label" for="terms">
-              أوافق على <a href="/terms" target="_blank">شروط الاستخدام</a> و
-              <a href="/privacy" target="_blank">سياسة الخصوصية</a>
+              أوافق على
+              <a href="/terms" target="_blank" @click.stop>شروط الاستخدام</a>
+              و
+              <a href="/privacy" target="_blank" @click.stop>سياسة الخصوصية</a>
             </label>
           </div>
-          <div v-if="errors.terms_accepted" class="invalid-feedback">
+          <div v-if="errors.terms_accepted" class="invalid-feedback d-block">
             {{ errors.terms_accepted[0] }}
           </div>
         </div>
@@ -343,8 +345,8 @@ export default {
     const error = ref(null);           // رسائل الخطأ العامة
     const errors = ref({});            // أخطاء التحقق من صحة البيانات
     const success = ref(null);         // رسائل النجاح
-    const showPassword = ref(true);   // إظهار/إخفاء كلمة المرور
-    const showConfirmPassword = ref(true); // إظهار/إخفاء تأكيد كلمة المرور
+    const showPassword = ref(false);   // إظهار/إخفاء كلمة المرور (مخفية افتراضياً)
+    const showConfirmPassword = ref(false); // إظهار/إخفاء تأكيد كلمة المرور (مخفية افتراضياً)
 
     /**
      * معالجة عملية التسجيل
@@ -634,30 +636,46 @@ export default {
 /* حقل كلمة المرور مع زر الإظهار/الإخفاء */
 .password-input {
   position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-field {
+  padding-left: 45px !important; /* مساحة للزر */
 }
 
 .password-toggle {
   position: absolute;
-  right: 12px;
+  left: 12px; /* تغيير من right إلى left */
   top: 50%;
   transform: translateY(-50%);
   background: none;
   border: none;
   color: #666;
   cursor: pointer;
-  font-size: 16px;
-  padding: 5px;
+  font-size: 18px;
+  padding: 8px;
+  transition: all 0.3s ease;
+  z-index: 10;
 }
 
 .password-toggle:hover {
   color: #2e7d32;
+  transform: translateY(-50%) scale(1.1);
+}
+
+.password-toggle:focus {
+  outline: 2px solid #2e7d32;
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 /* مربع الاختيار */
 .custom-control {
   position: relative;
   display: block;
-  padding-right: 25px;
+  padding-right: 28px;
+  min-height: 24px;
 }
 
 .custom-control-input {
@@ -671,40 +689,69 @@ export default {
   margin-bottom: 0;
   color: #333;
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.8;
+  cursor: pointer; /* جعل المؤشر pointer */
+  user-select: none;
+  padding-top: 2px;
 }
 
 .custom-control-label::before {
   content: "";
   position: absolute;
-  top: 0.25rem;
-  right: -25px;
+  top: 3px;
+  right: -28px;
   display: block;
-  width: 1rem;
-  height: 1rem;
-  pointer-events: none;
+  width: 18px;
+  height: 18px;
+  pointer-events: all; /* تغيير من none */
   background-color: #fff;
   border: 2px solid #e1e5e9;
   border-radius: 0.25rem;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.custom-control-label::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: -28px;
+  display: block;
+  width: 18px;
+  height: 18px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 50% 50%;
 }
 
 .custom-control-input:checked ~ .custom-control-label::before {
   color: #fff;
   border-color: #2e7d32;
   background-color: #2e7d32;
+  box-shadow: 0 0 0 2px rgba(46, 125, 50, 0.1);
 }
 
 .custom-control-input:checked ~ .custom-control-label::after {
   background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3e%3cpath fill='%23fff' d='m6.564.75-3.59 3.612-1.538-1.55L0 4.26 2.974 7.25 8 2.193z'/%3e%3c/svg%3e");
 }
 
+.custom-control-label:hover::before {
+  border-color: #2e7d32;
+}
+
+.custom-control-input:focus ~ .custom-control-label::before {
+  box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.2);
+}
+
 .custom-control-label a {
   color: #2e7d32;
   text-decoration: none;
+  font-weight: 600;
 }
 
 .custom-control-label a:hover {
   text-decoration: underline;
+  color: #1b5e20;
 }
 
 /* الأزرار */

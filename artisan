@@ -13,6 +13,12 @@ require __DIR__.'/vendor/autoload.php';
 /** @var Application $app */
 $app = require_once __DIR__.'/bootstrap/app.php';
 
+// Debug: Check if app is valid
+if (!$app instanceof Application) {
+    echo "ERROR: App is not an instance of Application\n";
+    exit(1);
+}
+
 $status = $app->handleCommand(new ArgvInput);
 
 exit($status);
