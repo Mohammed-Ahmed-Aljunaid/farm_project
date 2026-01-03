@@ -8,6 +8,7 @@ class LogisticsRequest extends Model
 {
     protected $fillable = [
         'buyer_id',
+        'order_id',
         'type',
         'status',
         'details',
@@ -22,15 +23,25 @@ class LogisticsRequest extends Model
         'delivery_location',
         'estimated_weight',
         'requested_date',
-        'estimated_cost'
+        'estimated_cost',
+        'buyer_response',
+        'response_date',
+        'buyer_response_date'
     ];
 
     protected $casts = [
-        'details' => 'array'
+        'details' => 'array',
+        'response_date' => 'datetime',
+        'buyer_response_date' => 'datetime'
     ];
 
     public function buyer()
     {
         return $this->belongsTo(User::class, 'buyer_id');
+    }
+
+    public function order()
+    {
+        return $this->belongsTo(Order::class, 'order_id');
     }
 }

@@ -247,7 +247,7 @@ class OrderController extends Controller
             return response()->json(['message' => 'لا يمكن تأكيد هذا الطلب'], 400);
         }
 
-        $order->update(['status' => 'processing']);
+        $order->update(['status' => 'confirmed']);
 
         // إرسال إشعار للمشتري
         \App\Models\Notification::create([

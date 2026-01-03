@@ -199,8 +199,8 @@ export const useAuctionsStore = defineStore('auctions', {
       this.loading = true;
       this.error = null;
       try {
-        const response = await axios.get('/api/auctions/won');
-        this.bids = response.data.data; // هنا قد تكون bids أو auctions حسب ال backend response structure، لكن غالباً نعرضها كقائمة bids ناجحة
+        const response = await axios.get('/api/bids/won-auctions');
+        this.bids = response.data.data;
         return response.data;
       } catch (error) {
         this.error = error.response?.data?.message || 'فشل في جلب المزادات الرابحة';
@@ -215,7 +215,7 @@ export const useAuctionsStore = defineStore('auctions', {
       this.loading = true;
       this.error = null;
       try {
-        const response = await axios.get('/api/auctions/lost');
+        const response = await axios.get('/api/bids/lost-auctions');
         this.bids = response.data.data;
         return response.data;
       } catch (error) {

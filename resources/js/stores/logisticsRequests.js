@@ -29,6 +29,19 @@ export const useLogisticsRequestsStore = defineStore('logisticsRequests', {
             }
         },
 
+        async createRequest(data) {
+            this.loading = true;
+            try {
+                const response = await axios.post('/api/logistics-requests', data);
+                return response.data;
+            } catch (error) {
+                this.error = error.response?.data?.message || 'فشل إرسال الطلب';
+                throw error;
+            } finally {
+                this.loading = false;
+            }
+        },
+
         async respondToRequest(id, responseData) {
             this.loading = true;
             try {
@@ -43,6 +56,45 @@ export const useLogisticsRequestsStore = defineStore('logisticsRequests', {
                 return response.data;
             } catch (error) {
                 this.error = error.response?.data?.message || 'Failed to send response';
+                throw error;
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        async acceptOffer(id) {
+            this.loading = true;
+            try {
+                const response = await axios.post(`/api/logistics-requests/${id}/accept`);
+                return response.data;
+            } catch (error) {
+                this.error = error.response?.data?.message || 'فشل قبول العرض';
+                throw error;
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        async rejectOffer(id, reason) {
+            this.loading = true;
+            try {
+                const response = await axios.post(`/api/logistics-requests/${id}/reject`, { reason });
+                return response.data;
+            } catch (error) {
+                this.error = error.response?.data?.message || 'فشل رفض العرض';
+                throw error;
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        async getOrderLogistics(orderId) {
+            this.loading = true;
+            try {
+                const response = await axios.get(`/api/orders/${orderId}/logistics`);
+                return response.data;
+            } catch (error) {
+                this.error = error.response?.data?.message || 'فشل جلب الطلبات اللوجستية';
                 throw error;
             } finally {
                 this.loading = false;

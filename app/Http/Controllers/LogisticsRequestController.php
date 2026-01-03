@@ -11,7 +11,7 @@ class LogisticsRequestController extends Controller
 {
     public function index(Request $request)
     {
-        $query = LogisticsRequest::with(['buyer']);
+        $query = LogisticsRequest::with(['buyer', 'order.product.seller']);
 
         // Filter by type
         if ($request->has('type') && $request->type != '') {
@@ -43,6 +43,7 @@ class LogisticsRequestController extends Controller
         $user = $request->user();
         
         $validated = $request->validate([
+            'order_id' => 'nullable|exists:orders,id',
             'type' => 'required|string',
             'details' => 'required|array',
             'needs_transport' => 'boolean',
@@ -54,8 +55,17 @@ class LogisticsRequestController extends Controller
             'requested_date' => 'nullable|date',
         ]);
 
+        // إذا كان الطلب مرتبط بطلب شراء، التحقق من ملكية الطلب
+        if (isset($validated['order_id'])) {
+            $order = \App\Models\Order::findOrFail($validated['order_id']);
+            if ($order->buyer_id !== $user->id) {
+                return response()->json(['message' => 'غير مصرح لك بطلب خدمة لوجستية لهذا الطلب'], 403);
+            }
+        }
+
         $logistics = LogisticsRequest::create([
             'buyer_id' => $user->id,
+            'order_id' => $validated['order_id'] ?? null,
             'type' => $validated['type'],
             'status' => 'pending',
             'details' => $validated['details'],
@@ -72,7 +82,7 @@ class LogisticsRequestController extends Controller
             'requested_date' => $validated['requested_date'] ?? null,
         ]);
 
-        return response()->json(['message' => 'Logistics request sent successfully', 'data' => $logistics], 201);
+        return response()->json(['message' => 'تم إرسال طلب الخدمة اللوجستية بنجاح', 'data' => $logistics], 201);
     }
 
     public function show($id)
@@ -111,7 +121,8 @@ class LogisticsRequestController extends Controller
         $logistics->update([
             'estimated_cost' => $validated['estimated_cost'],
             'admin_response' => $validated['admin_response'],
-            'status' => 'responded'
+            'status' => 'responded',
+            'response_date' => now()
         ]);
 
         // إرسال إشعار للطالب
@@ -160,6 +171,8 @@ class LogisticsRequestController extends Controller
             'total' => LogisticsRequest::count(),
             'pending' => LogisticsRequest::where('status', 'pending')->count(),
             'responded' => LogisticsRequest::where('status', 'responded')->count(),
+            'accepted' => LogisticsRequest::where('status', 'accepted')->count(),
+            'rejected' => LogisticsRequest::where('status', 'rejected')->count(),
             'completed' => LogisticsRequest::where('status', 'completed')->count(),
             'by_type' => LogisticsRequest::selectRaw('type, COUNT(*) as count')
                 ->groupBy('type')
@@ -167,5 +180,118 @@ class LogisticsRequestController extends Controller
         ];
 
         return response()->json($stats);
+    }
+
+    /**
+     * قبول العرض اللوجستي من المشتري
+     */
+    public function acceptOffer(Request $request, $id)
+    {
+        $logistics = LogisticsRequest::with('buyer')->findOrFail($id);
+        
+        // التحقق من أن الطلب يخص المستخدم الحالي
+        if ($logistics->buyer_id !== $request->user()->id) {
+            return response()->json(['message' => 'غير مصرح لك بهذا الإجراء'], 403);
+        }
+        
+        // التحقق من أن الطلب في حالة responded
+        if ($logistics->status !== 'responded') {
+            return response()->json(['message' => 'لا يمكن قبول هذا الطلب في حالته الحالية'], 400);
+        }
+        
+        $logistics->update([
+            'status' => 'accepted',
+            'buyer_response' => 'تم قبول العرض',
+            'buyer_response_date' => now()
+        ]);
+        
+        // تحديث حالة الطلب الأصلي إلى "مكتمل"
+        if ($logistics->order_id) {
+            \App\Models\Order::where('id', $logistics->order_id)
+                ->update(['status' => 'completed']);
+        }
+        
+        // إرسال إشعار للأدمن
+        $admins = \App\Models\User::where('role', 'admin')->get();
+        foreach ($admins as $admin) {
+            $admin->notifications()->create([
+                'type' => 'logistics_accepted',
+                'title' => 'قبول عرض لوجستي',
+                'body' => "قام {$logistics->buyer->name} بقبول العرض اللوجستي {$logistics->id}",
+                'data' => json_encode([
+                    'logistics_id' => $logistics->id,
+                    'buyer_name' => $logistics->buyer->name,
+                    'accepted_at' => now()->toDateTimeString()
+                ])
+            ]);
+        }
+        
+        return response()->json([
+            'success' => true,
+            'message' => 'تم قبول العرض بنجاح',
+            'data' => $logistics
+        ]);
+    }
+    
+    /**
+     * رفض العرض اللوجستي من المشتري
+     */
+    public function rejectOffer(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'reason' => 'required|string|max:500'
+        ]);
+        
+        $logistics = LogisticsRequest::with('buyer')->findOrFail($id);
+        
+        // التحقق من أن الطلب يخص المستخدم الحالي
+        if ($logistics->buyer_id !== $request->user()->id) {
+            return response()->json(['message' => 'غير مصرح لك بهذا الإجراء'], 403);
+        }
+        
+        // التحقق من أن الطلب في حالة responded
+        if ($logistics->status !== 'responded') {
+            return response()->json(['message' => 'لا يمكن رفض هذا الطلب في حالته الحالية'], 400);
+        }
+        
+        $logistics->update([
+            'status' => 'rejected',
+            'buyer_response' => $validated['reason'],
+            'buyer_response_date' => now()
+        ]);
+        
+        // إرسال إشعار للأدمن
+        $admins = \App\Models\User::where('role', 'admin')->get();
+        foreach ($admins as $admin) {
+            $admin->notifications()->create([
+                'type' => 'logistics_rejected',
+                'title' => 'رفض عرض لوجستي',
+                'body' => "قام {$logistics->buyer->name} برفض العرض اللوجستي #{$logistics->id}",
+                'data' => json_encode([
+                    'logistics_id' => $logistics->id,
+                    'buyer_name' => $logistics->buyer->name,
+                    'reason' => $validated['reason'],
+                    'rejected_at' => now()->toDateTimeString()
+                ])
+            ]);
+        }
+        
+        return response()->json([
+            'success' => true,
+            'message' => 'تم رفض العرض',
+            'data' => $logistics
+        ]);
+    }
+    
+    /**
+     * جلب الطلبات اللوجستية لطلب معين
+     */
+    public function getOrderLogistics($orderId)
+    {
+        $logistics = LogisticsRequest::where('order_id', $orderId)
+            ->orderBy('created_at', 'desc')
+            ->get();
+        
+        return response()->json($logistics);
     }
 }

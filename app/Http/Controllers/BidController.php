@@ -38,6 +38,11 @@ class BidController extends Controller
      */
     public function store(Request $request)
     {
+        // التحقق من أن المستخدم لديه صلاحية المشتري
+        if ($request->user()->role !== 'buyer') {
+            return response()->json(['message' => 'عذراً، المزايدة متاحة للمشترين فقط'], 403);
+        }
+
         $validated = $request->validate([
             'product_id' => 'required|exists:products,id',
             'amount' => 'required|numeric|min:0',
@@ -257,7 +262,7 @@ class BidController extends Controller
         $bids = Bid::where('buyer_id', $request->user()->id)
             ->where('is_winner', false)
             ->whereHas('product', function($query) {
-                $query->where('status', 'expired');
+                $query->where('status', 'ended');
             })
             ->with(['product.seller'])
             ->orderBy('created_at', 'desc')

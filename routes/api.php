@@ -30,6 +30,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('notifications/mark-all-read', [\App\Http\Controllers\NotificationController::class, 'markAllRead']);
     Route::apiResource('notifications', \App\Http\Controllers\NotificationController::class);
     
+    // --- Auctions (متاح للجميع) ---
+    Route::get('auctions/active', [\App\Http\Controllers\ProductController::class, 'activeAuctions']);
+    Route::get('products', [\App\Http\Controllers\ProductController::class, 'index']);
+    
     // مسارات خاصة بالمشترين فقط (Buyer Only)
     // ========================================
     Route::middleware(['role:buyer'])->group(function () {
@@ -75,6 +79,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('logistics-requests/{id}', [\App\Http\Controllers\LogisticsRequestController::class, 'show']);
         Route::put('logistics-requests/{id}', [\App\Http\Controllers\LogisticsRequestController::class, 'update']);
         Route::delete('logistics-requests/{id}', [\App\Http\Controllers\LogisticsRequestController::class, 'destroy']);
+        
+        // قبول/رفض العرض اللوجستي
+        Route::post('logistics-requests/{id}/accept', [\App\Http\Controllers\LogisticsRequestController::class, 'acceptOffer']);
+        Route::post('logistics-requests/{id}/reject', [\App\Http\Controllers\LogisticsRequestController::class, 'rejectOffer']);
+        
+        // جلب الطلبات اللوجستية لطلب معين
+        Route::get('orders/{orderId}/logistics', [\App\Http\Controllers\LogisticsRequestController::class, 'getOrderLogistics']);
     });
     
     // مسارات خاصة بالاستشاريين فقط (Consultant Only)

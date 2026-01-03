@@ -134,6 +134,12 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: '/auctions/live/dashboard',
+    name: 'auctions.live',
+    component: () => import('../components/Auctions/LiveAuctionDashboard.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/auctions/:id/edit',
     name: 'auctions.edit',
     component: AuctionForm,

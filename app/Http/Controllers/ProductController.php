@@ -18,8 +18,17 @@ class ProductController extends Controller
     {
         $query = Product::with(['seller']);
 
-        // Filter by status
-        if ($request->has('status') && $request->status != '') {
+        // التصفية التلقائية حسب دور المستخدم
+        $user = $request->user();
+        
+        // إذا كان المستخدم مشتري أو مزارع، يرى المنتجات المقبولة والمتوفرة فقط
+        if ($user && in_array($user->role, ['buyer', 'farmer'])) {
+            $query->where('status', 'approved')
+                  ->where('quantity', '>', 0); // إخفاء المنتجات التي نفدت
+        }
+        
+        // الأدمن يمكنه رؤية كل المنتجات والتصفية حسب الحالة
+        if ($user && $user->role === 'admin' && $request->has('status') && $request->status != '') {
             $query->where('status', $request->status);
         }
 

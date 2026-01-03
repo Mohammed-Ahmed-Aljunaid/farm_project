@@ -29,4 +29,9 @@ class Order extends Model
     {
         return $this->belongsTo(Product::class);
     }
+
+    public function logisticsRequests()
+    {
+        return $this->hasMany(LogisticsRequest::class, 'order_id');
+    }
 }

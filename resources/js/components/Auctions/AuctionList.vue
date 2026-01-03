@@ -8,6 +8,10 @@
             <p class="card-subtitle">إدارة وعرض جميع المزادات الزراعية</p>
           </div>
           <div class="header-actions">
+            <router-link to="/auctions/live/dashboard" class="agricultural-btn live-btn">
+              <i class="fas fa-broadcast-tower"></i>
+              المزادات الحية
+            </router-link>
             <button
               v-if="canCreateAuction"
               @click="$router.push({ name: 'auctions.create' })"
@@ -34,35 +38,32 @@
           <div class="search-section">
             <div class="search-box">
               <input
+                id="auction-search"
+                name="search"
                 v-model="filters.search"
                 type="text"
                 class="search-input"
                 placeholder="البحث في المزادات..."
                 @input="debouncedSearch"
               />
-              <button class="search-btn">
+              <button class="search-btn" type="button" aria-label="بحث">
                 <i class="fas fa-search"></i>
               </button>
             </div>
           </div>
 
           <div class="filter-section">
-            <div class="filter-group">
-              <label class="filter-label">نوع المنتج</label>
-              <select v-model="filters.product_type" class="filter-select" @change="applyFilters">
-                <option value="">جميع الأنواع</option>
-                <option value="fruits">فواكه</option>
-                <option value="vegetables">خضروات</option>
-                <option value="grains">حبوب</option>
-                <option value="livestock">مواشي</option>
-                <option value="dairy">ألبان</option>
-                <option value="other">أخرى</option>
-              </select>
-            </div>
+          
 
             <div class="filter-group">
-              <label class="filter-label">الحالة</label>
-              <select v-model="filters.status" class="filter-select" @change="applyFilters">
+              <label for="auction-status" class="filter-label">الحالة</label>
+              <select 
+                id="auction-status"
+                name="status"
+                v-model="filters.status" 
+                class="filter-select" 
+                @change="applyFilters"
+              >
                 <option value="">جميع الحالات</option>
                 <option value="pending">معلق</option>
                 <option value="active">نشط</option>
@@ -72,24 +73,7 @@
               </select>
             </div>
 
-            <div class="filter-group">
-              <label class="filter-label">الترتيب</label>
-              <select v-model="filters.sort_by" class="filter-select" @change="applyFilters">
-                <option value="created_at">تاريخ الإنشاء</option>
-                <option value="start_date">تاريخ البداية</option>
-                <option value="end_date">تاريخ النهاية</option>
-                <option value="starting_price">السعر الأساسي</option>
-                <option value="current_bid">المزايدة الحالية</option>
-              </select>
-            </div>
 
-            <div class="filter-group">
-              <label class="filter-label">الاتجاه</label>
-              <select v-model="filters.sort_order" class="filter-select" @change="applyFilters">
-                <option value="desc">تنازلي</option>
-                <option value="asc">تصاعدي</option>
-              </select>
-            </div>
           </div>
         </div>
 
@@ -190,8 +174,8 @@
                 </td>
                 <td class="type-cell">
                   <div class="type-container">
-                    <span class="type-badge" :class="getProductTypeClass(auction.product_type)">
-                      {{ getProductTypeLabel(auction.product_type) }}
+                    <span class="type-badge" :class="getProductTypeClass(auction.type)">
+                      {{ auction.type || 'غير محدد' }}
                     </span>
                   </div>
                 </td>
@@ -650,6 +634,20 @@
   .agricultural-header {
     background: linear-gradient(135deg, #2e7d32 0%, #66bb6a 100%);
     padding: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .agricultural-header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url('data:image/svg+xml,%3Csvg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"%3E%3Cpath d="M30 10 L35 20 L45 20 L37 27 L40 37 L30 30 L20 37 L23 27 L15 20 L25 20 Z" fill="%23ffffff" opacity="0.1"/%3E%3C/svg%3E');
+    background-size: 60px 60px;
+    opacity: 0.3;
   }
 
   .header-content {
@@ -657,6 +655,8 @@
     justify-content: space-between;
     align-items: center;
     padding: 20px 25px;
+    position: relative; /* Bring content above the ::before overlay */
+    z-index: 1;
   }
 
   .title-section {
@@ -726,6 +726,23 @@
     background: #eeeeee;
   }
 
+  .live-btn {
+    background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+    color: white;
+    box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+
+  .live-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(255, 107, 107, 0.5);
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3); }
+    50% { box-shadow: 0 4px 20px rgba(255, 107, 107, 0.6); }
+  }
+
   .danger-btn {
     background: linear-gradient(135deg, #d32f2f 0%, #f44336 100%);
     color: white;
@@ -739,6 +756,14 @@
   .agricultural-btn:disabled {
     opacity: 0.6;
     cursor: not-allowed;
+  }
+
+  /* Router Link as Button */
+  .agricultural-btn.router-link-active,
+  .agricultural-btn.router-link-exact-active,
+  a.agricultural-btn {
+    text-decoration: none;
+    display: inline-flex;
   }
 
   /* فلترات البحث */

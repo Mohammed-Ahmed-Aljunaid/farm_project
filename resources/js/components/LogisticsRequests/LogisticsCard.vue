@@ -37,6 +37,32 @@
       </div>
     </div>
 
+    <!-- Order & Product Section -->
+    <div class="order-section" v-if="request.order">
+      <div class="section-header">
+        <i class="fas fa-shopping-basket"></i>
+        <span>بيانات الطلب والمنتج</span>
+      </div>
+      <div class="order-content">
+        <div class="order-info-row">
+          <span class="label">رقم الطلب:</span>
+          <span class="value">#{{ request.order.id }}</span>
+        </div>
+        <div class="order-info-row" v-if="request.order.product">
+          <span class="label">المنتج:</span>
+          <span class="value">{{ request.order.product.name }}</span>
+        </div>
+        <div class="order-info-row" v-if="request.order.quantity">
+          <span class="label">الكمية:</span>
+          <span class="value">{{ request.order.quantity }} {{ request.order.product?.unit || 'كجم' }}</span>
+        </div>
+        <div class="order-info-row" v-if="request.order.total_price">
+          <span class="label">قيمة الطلب:</span>
+          <span class="value price">{{ request.order.total_price }} ريال</span>
+        </div>
+      </div>
+    </div>
+
     <!-- Services Section -->
     <div class="services-section">
       <div class="section-header">
@@ -322,6 +348,46 @@ const formatDate = (date) => {
   color: #66bb6a;
 }
 
+/* Order Section */
+.order-section {
+  padding: 20px;
+  background: #e3f2fd;
+  border-bottom: 2px solid #f5f5f5;
+}
+
+.order-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.order-info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: white;
+  border-radius: 8px;
+  border: 1px solid #bbdefb;
+}
+
+.order-info-row .label {
+  font-weight: 600;
+  color: #616161;
+  font-size: 0.9rem;
+}
+
+.order-info-row .value {
+  font-weight: 700;
+  color: #212121;
+  font-size: 0.95rem;
+}
+
+.order-info-row .value.price {
+  color: #1976d2;
+  font-size: 1.1rem;
+}
+
 /* Services Section */
 .services-section {
   padding: 20px;
@@ -499,6 +565,19 @@ const formatDate = (date) => {
   background: #e3f2fd;
   color: #1565c0;
   border: 2px solid #42a5f5;
+}
+
+.status-accepted {
+  background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+  color: #1b5e20;
+  border: 2px solid #4caf50;
+  box-shadow: 0 2px 8px rgba(76, 175, 80, 0.2);
+}
+
+.status-rejected {
+  background: #ffebee;
+  color: #c62828;
+  border: 2px solid #ef5350;
 }
 
 .status-in_progress {
