@@ -13,7 +13,13 @@ class AuctionController extends Controller
     public function index(Request $request)
     {
         $query = Product::where('sales_method', 'auction')
-            ->with(['seller', 'media']);
+            ->with([
+                'seller', 
+                'media',
+                'bids' => function($query) {
+                    $query->with('buyer')->orderBy('amount', 'desc');
+                }
+            ]);
 
         // Filter by status
         if ($request->has('status')) {
@@ -36,10 +42,11 @@ class AuctionController extends Controller
 
         // إضافة معلومات المزايدات لكل مزاد
         $auctions->getCollection()->transform(function ($auction) {
-            $highestBid = $auction->bids()->orderBy('amount', 'desc')->first();
+            // استخدم البيانات المحملة مسبقاً بدلاً من استعلام جديد
+            $highestBid = $auction->bids->first(); // first bid is already sorted by amount desc
             
             $auction->highest_bid = $highestBid ? $highestBid->amount : $auction->min_bid;
-            $auction->total_bids = $auction->bids()->count();
+            $auction->total_bids = $auction->bids->count();
             
             // تحديد الفائز للمزادات المنتهية
             if ($auction->auction_end <= now() && $highestBid) {
@@ -69,14 +76,17 @@ class AuctionController extends Controller
     public function show($id)
     {
         $auction = Product::where('sales_method', 'auction')
-            ->with(['seller', 'media'])
+            ->with([
+                'seller', 
+                'media',
+                'bids' => function($query) {
+                    $query->with('buyer')->orderBy('amount', 'desc');
+                }
+            ])
             ->findOrFail($id);
 
-        // جلب المزايدات مع معلومات المزايدين
-        $bids = $auction->bids()
-            ->with('buyer:id,name,email')
-            ->orderBy('amount', 'desc')
-            ->get();
+        // جلب المزايدات مع معلومات المزايدين (already loaded above)
+        $bids = $auction->bids;
 
         $highestBid = $bids->first();
         
@@ -196,6 +206,14 @@ class AuctionController extends Controller
         if (isset($validated['minimum_increment'])) $updateData['minimum_increment'] = $validated['minimum_increment'];
         if (isset($validated['start_date'])) $updateData['auction_start'] = $validated['start_date'];
         if (isset($validated['end_date'])) $updateData['auction_end'] = $validated['end_date'];
+
+        // ✅ إعادة تفعيل المزاد إذا تم تحديث التواريخ
+        if (isset($validated['start_date']) || isset($validated['end_date'])) {
+            // إذا كان المزاد مغلقاً، أعد حالته إلى approved
+            if ($auction->status === 'closed') {
+                $updateData['status'] = 'approved';
+            }
+        }
 
         $auction->update($updateData);
 

@@ -34,15 +34,31 @@ Schedule::call(function () {
             // تحديث المزايدة الفائزة
             $winningBid->update(['is_winner' => true]);
             
+            // ✅ إنشاء Order تلقائياً للفائز
+            $order = \App\Models\Order::firstOrCreate(
+                [
+                    'buyer_id' => $winningBid->buyer_id,
+                    'product_id' => $auction->id,
+                ],
+                [
+                    'quantity' => $auction->quantity,
+                    'total_price' => $winningBid->amount,
+                    'status' => 'pending',
+                    'delivery_method' => 'to_be_determined',
+                    'contact_seller' => false,
+                ]
+            );
+            
             // إرسال إشعار للفائز
             Notification::create([
                 'user_id' => $winningBid->buyer_id,
                 'type' => 'auction_won',
                 'title' => 'مبروك! فزت في المزاد',
-                'body' => "تهانينا! فزت في مزاد {$auction->name} بمبلغ {$winningBid->amount} ريال",
+                'body' => "تهانينا! فزت في مزاد {$auction->name} بمبلغ {$winningBid->amount} ريال. يمكنك الآن طلب خدمة لوجستية.",
                 'data' => json_encode([
                     'product_id' => $auction->id,
-                    'bid_amount' => $winningBid->amount
+                    'bid_amount' => $winningBid->amount,
+                    'order_id' => $order->id,
                 ])
             ]);
             
@@ -55,14 +71,16 @@ Schedule::call(function () {
                 'data' => json_encode([
                     'product_id' => $auction->id,
                     'winner_id' => $winningBid->buyer_id,
-                    'final_amount' => $winningBid->amount
+                    'final_amount' => $winningBid->amount,
+                    'order_id' => $order->id,
                 ])
             ]);
             
-            \Log::info('Auction closed with winner', [
+            \Log::info('Auction closed with winner and order created', [
                 'auction_id' => $auction->id,
                 'winner_id' => $winningBid->buyer_id,
-                'amount' => $winningBid->amount
+                'amount' => $winningBid->amount,
+                'order_id' => $order->id,
             ]);
         } else {
             // لا توجد مزايدات - إشعار للبائع

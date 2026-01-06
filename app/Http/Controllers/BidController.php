@@ -262,7 +262,11 @@ class BidController extends Controller
         $bids = Bid::where('buyer_id', $request->user()->id)
             ->where('is_winner', false)
             ->whereHas('product', function($query) {
-                $query->where('status', 'ended');
+                // المزاد يجب أن يكون منتهي: إما status = 'closed' أو auction_end <= now
+                $query->where(function($q) {
+                    $q->where('status', 'closed')
+                      ->orWhere('auction_end', '<=', now());
+                });
             })
             ->with(['product.seller'])
             ->orderBy('created_at', 'desc')
