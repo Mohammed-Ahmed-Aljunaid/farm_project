@@ -43,30 +43,30 @@ export const useAuthStore = defineStore('auth', {
       }
     },
     async fetchUserProfile() {
-        try {
-          const response = await axios.get('/api/user/profile', {
-            headers: {
-              Authorization: `Bearer ${this.token}`
-            }
-          })
-          return response.data
-        } catch (error) {
-          throw error
-        }
-      },
+      try {
+        const response = await axios.get('/api/user/profile', {
+          headers: {
+            Authorization: `Bearer ${this.token}`
+          }
+        })
+        return response.data
+      } catch (error) {
+        throw error
+      }
+    },
 
-      async updateUserProfile(userData) {
-        try {
-          const response = await axios.put('/api/user/profile', userData, {
-            headers: {
-              Authorization: `Bearer ${this.token}`
-            }
-          })
-          return response.data
-        } catch (error) {
-          throw error
-        }
-      },
+    async updateUserProfile(userData) {
+      try {
+        const response = await axios.put('/api/user/profile', userData, {
+          headers: {
+            Authorization: `Bearer ${this.token}`
+          }
+        })
+        return response.data
+      } catch (error) {
+        throw error
+      }
+    },
     // تسجيل الدخول
     async login(credentials) {
       this.loading = true;
@@ -75,10 +75,10 @@ export const useAuthStore = defineStore('auth', {
       try {
         const response = await axios.post('/api/login', credentials);
 
-        if (response.data.success && response.data.token && response.data.user) {
-          this.token = response.data.token;
-          this.user = response.data.user;
-          this.userRole = response.data.user.role;
+        if (response.data.success && response.data.data) {
+          this.token = response.data.data.token;
+          this.user = response.data.data.user;
+          this.userRole = response.data.data.user.role;
           this.isAuthenticated = true;
           this.isInitialized = true;
 
@@ -107,10 +107,10 @@ export const useAuthStore = defineStore('auth', {
       try {
         const response = await axios.post('/api/register', userData);
 
-        if (response.data.success && response.data.token && response.data.user) {
-          this.token = response.data.token;
-          this.user = response.data.user;
-          this.userRole = response.data.user.role;
+        if (response.data.success && response.data.data) {
+          this.token = response.data.data.token;
+          this.user = response.data.data.user;
+          this.userRole = response.data.data.user.role;
           this.isAuthenticated = true;
           this.isInitialized = true;
 
@@ -214,6 +214,11 @@ export const useAuthStore = defineStore('auth', {
 
         localStorage.removeItem('token');
         delete axios.defaults.headers.common['Authorization'];
+
+        // التوجيه لصفحة تسجيل الدخول
+        if (window.location.pathname !== '/login') {
+          window.location.href = '/login';
+        }
       }
     },
 

@@ -46,8 +46,10 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'تم تسجيل الدخول بنجاح',
-            'token' => $token,
-            'user' => $user,
+            'data' => [
+                'token' => $token,
+                'user' => $user,
+            ]
         ], 200);
     }
 
@@ -81,8 +83,10 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'تم التسجيل بنجاح. يرجى انتظار موافقة المسؤول.',
-            'token' => $token,
-            'user' => $user,
+            'data' => [
+                'token' => $token,
+                'user' => $user,
+            ]
         ], 201);
     }
 
