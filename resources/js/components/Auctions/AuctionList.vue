@@ -318,43 +318,6 @@
           </div>
           <h3 class="no-data-title">لا توجد مزادات</h3>
           <p class="no-data-text">لم يتم العثور على أي مزادات بالمعايير المحددة.</p>
-          <button
-            v-if="canCreateAuction"
-            @click="$router.push({ name: 'auctions.create' })"
-            class="agricultural-btn primary-btn"
-          >
-            إنشاء أول مزاد
-          </button>
-        </div>
-      </div>
-
-      <!-- Modal تأكيد الحذف -->
-      <div class="modal fade agricultural-modal" id="deleteModal" tabindex="-1" ref="deleteModal">
-        <div class="modal-dialog">
-          <div class="modal-content">
-            <div class="modal-header agricultural-modal-header">
-              <div class="modal-title-container">
-                <i class="fas fa-exclamation-triangle modal-icon"></i>
-                <h5 class="modal-title">تأكيد الحذف</h5>
-              </div>
-              <button type="button" class="close" data-dismiss="modal">
-                <span aria-hidden="true">&times;</span>
-              </button>
-            </div>
-            <div class="modal-body agricultural-modal-body">
-              <p>هل أنت متأكد من حذف المزاد "{{ selectedAuction?.title }}"؟</p>
-              <p class="text-danger small">هذا الإجراء لا يمكن التراجع عنه.</p>
-            </div>
-            <div class="modal-footer">
-              <button type="button" class="agricultural-btn secondary-btn" data-dismiss="modal">
-                إلغاء
-              </button>
-              <button type="button" class="agricultural-btn danger-btn" @click="confirmDelete">
-                <i class="fas fa-trash-alt"></i>
-                حذف
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -366,7 +329,6 @@
   import { useAuctionsStore } from '../../stores/auctions'
   import { useAuthStore } from '../../stores/auth'
   import { debounce } from 'lodash'
-  import { Modal } from 'bootstrap'
 
   export default {
     name: 'AuctionList',
@@ -377,8 +339,6 @@
 
       // المتغيرات المتفاعلة
       const loading = ref(false)
-      const selectedAuction = ref(null)
-      const deleteModal = ref(null)
 
       // فلاتر البحث
       const filters = reactive({
@@ -478,23 +438,19 @@
                (authStore.user?.role === 'farmer' && auction.seller_id === authStore.user?.id)
       }
 
-      const deleteAuction = (auction) => {
-        selectedAuction.value = auction
-        const modal = new Modal(document.getElementById('deleteModal'))
-        modal.show()
-      }
+      const deleteAuction = async (auction) => {
+        const confirmed = window.confirm(
+          `هل أنت متأكد من حذف المزاد "${auction.name || auction.title}"؟\n\nهذا الإجراء لا يمكن التراجع عنه.`
+        )
 
-      const confirmDelete = async () => {
-        if (!selectedAuction.value) return
+        if (!confirmed) return
 
         try {
-          await auctionsStore.deleteAuction(selectedAuction.value.id)
-          const modal = Modal.getInstance(document.getElementById('deleteModal'))
-          modal.hide()
-          selectedAuction.value = null
+          await auctionsStore.deleteAuction(auction.id)
           await refreshData()
         } catch (error) {
           console.error('خطأ في حذف المزاد:', error)
+          alert('حدث خطأ أثناء حذف المزاد')
         }
       }
 
@@ -585,8 +541,6 @@
       return {
         // المتغيرات
         loading,
-        selectedAuction,
-        deleteModal,
         filters,
         auctions,
         pagination,
@@ -605,7 +559,6 @@
         canEditAuction,
         canDeleteAuction,
         deleteAuction,
-        confirmDelete,
 
         // وظائف التنسيق
         formatCurrency,

@@ -62,6 +62,12 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: '/profile/edit',
+    name: 'profile.edit',
+    component: UserForm,
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/profile/:id',
     name: 'UserProfile',
     component: UserProfile,

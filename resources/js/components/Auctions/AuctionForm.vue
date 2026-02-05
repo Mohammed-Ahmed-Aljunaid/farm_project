@@ -502,6 +502,30 @@
           Object.keys(form).forEach(key => {
             if (key === 'start_date' || key === 'end_date') {
               form[key] = auction[key] ? new Date(auction[key]).toISOString().slice(0, 16) : ''
+            } else if (key === 'images') {
+              // تحميل الصور من عدة مصادر محتملة
+              form.images = []
+              
+              // 1. صور المزاد المباشرة
+              if (auction.images && Array.isArray(auction.images) && auction.images.length > 0) {
+                form.images = [...auction.images]
+              }
+              // 2. صور من media (Laravel Media Library)
+              else if (auction.media && Array.isArray(auction.media) && auction.media.length > 0) {
+                form.images = auction.media.map(media => media.original_url || media.url)
+              }
+              // 3. صور المنتج إذا كان المزاد مرتبط بمنتج
+              else if (auction.product && auction.product.media && Array.isArray(auction.product.media) && auction.product.media.length > 0) {
+                form.images = auction.product.media.map(media => media.original_url || media.url)
+              }
+              // 4. صورة واحدة من image_url
+              else if (auction.image_url) {
+                form.images = [auction.image_url]
+              }
+              // 5. صورة المنتج
+              else if (auction.product && auction.product.image_url) {
+                form.images = [auction.product.image_url]
+              }
             } else {
               form[key] = auction[key] || (key === 'images' ? [] : '')
             }

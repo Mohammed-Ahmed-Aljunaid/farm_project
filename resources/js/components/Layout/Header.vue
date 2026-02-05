@@ -109,8 +109,9 @@ import { useRouter, useRoute } from 'vue-router';
 
 export default {
   name: 'Header',
+  emits: ['toggle-sidebar'], // إضافة الحدث
 
-  setup() {
+  setup(props, { emit }) {
     const authStore = useAuthStore();
     const notificationsStore = useNotificationsStore();
     const router = useRouter();
@@ -178,9 +179,9 @@ export default {
       return titles[routeName] || 'نظام إدارة المزارع';
     });
 
-    // تبديل الشريط الجانبي
+    // تبديل الشريط الجانبي - إرسال حدث للمكون الأب
     const toggleSidebar = () => {
-      document.body.classList.toggle('sidebar-collapsed');
+      emit('toggle-sidebar');
     };
 
     // تبديل قائمة الإشعارات
@@ -640,127 +641,4 @@ export default {
 }
 </style>
 
- <!--<template>
-    <header class="app-header">
-      <div class="header-content">
-        <button class="menu-toggle" @click="toggleSidebar">
-          <i class="fas fa-bars"></i>
-        </button>
-        <div class="header-title">
-          <h1>{{ pageTitle }}</h1>
-        </div>
-        <div class="header-actions">
-          <div class="user-info">
-            <span class="user-name">{{ userName }}</span>
-            <div class="user-avatar">
-              <img :src="userAvatar" alt="User Avatar">
-            </div>
-          </div>
-        </div>
-      </div>
-    </header>
-  </template>
-
-  <script>
-  import { computed } from 'vue';
-  import { useRoute } from 'vue-router';
-  import { useAuthStore } from '../../stores/auth';
-
-  export default {
-    name: 'Header',
-    setup() {
-      const route = useRoute();
-      const authStore = useAuthStore();
-
-      const pageTitle = computed(() => {
-        return route.meta.title || 'منصة ثمور';
-      });
-
-      const userName = computed(() => {
-        return authStore.user ? authStore.user.name : 'مستخدم';
-      });
-
-      const userAvatar = computed(() => {
-        return authStore.user && authStore.user.avatar
-          ? authStore.user.avatar
-          : 'https://via.placeholder.com/40';
-      });
-
-      const toggleSidebar = () => {
-        document.querySelector('.sidebar').classList.toggle('active');
-      };
-
-      return {
-        pageTitle,
-        userName,
-        userAvatar,
-        toggleSidebar
-      };
-    }
-  };
-  </script>
-
-  <style scoped>
-  .app-header {
-    background-color: #ffffff;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    padding: 0 20px;
-    height: 60px;
-    display: flex;
-    align-items: center;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-  }
-
-  .header-content {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-  }
-
-  .menu-toggle {
-    display: none;
-    background: none;
-    border: none;
-    font-size: 1.2rem;
-    cursor: pointer;
-    color: #2c3e50;
-  }
-
-  .header-title h1 {
-    margin: 0;
-    font-size: 1.5rem;
-    color: #2c3e50;
-  }
-
-  .header-actions {
-    display: flex;
-    align-items: center;
-  }
-
-  .user-info {
-    display: flex;
-    align-items: center;
-  }
-
-  .user-name {
-    margin-left: 10px;
-    font-weight: 600;
-  }
-
-  .user-avatar img {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    object-fit: cover;
-  }
-
-  @media (max-width: 992px) {
-    .menu-toggle {
-      display: block;
-    }
-  }
-  </style>
- -->
+ 

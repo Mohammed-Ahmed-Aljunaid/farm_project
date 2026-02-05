@@ -12,9 +12,12 @@
       </div>
       <!-- عرض التطبيق الرئيسي للمستخدمين المسجلين -->
       <div v-else class="app-container">
-        <sidebar />
+        <!-- Overlay للموبايل -->
+        <div v-if="sidebarOpen" class="sidebar-overlay" @click="toggleSidebar"></div>
+        
+        <sidebar :class="{ 'show-mobile': sidebarOpen }" />
         <div class="main-content">
-          <app-header />
+          <app-header @toggle-sidebar="toggleSidebar" />
           <div class="content">
             <router-view></router-view>
           </div>
@@ -31,7 +34,7 @@
    * هذا المكون هو الحاوي الرئيسي لجميع المكونات الأخرى.
    * يقوم بتحديد الهيكل الأساسي للتطبيق والتحقق من حالة المصادقة.
    */
-  import { computed } from 'vue';
+  import { computed, ref } from 'vue';
   import { useAuthStore } from './stores/auth';
   // استيراد مكونات التخطيط
   import Sidebar from './components/Layout/Sidebar.vue';
@@ -47,14 +50,21 @@
     },
     setup() {
       const authStore = useAuthStore();
+      const sidebarOpen = ref(false);
 
       // حساب حالة المصادقة من Pinia store
       const isAuthenticated = computed(() => authStore.isAuthenticated);
       const isInitialized = computed(() => authStore.isInitialized);
 
+      const toggleSidebar = () => {
+        sidebarOpen.value = !sidebarOpen.value;
+      };
+
       return {
         isAuthenticated,
-        isInitialized
+        isInitialized,
+        sidebarOpen,
+        toggleSidebar
       };
     }
   };
@@ -79,20 +89,13 @@
     flex: 1;
     display: flex;
     flex-direction: column;
-    margin-right: 260px; /* عرض الشريط الجانبي */
+    margin-right: 260px; /* عرض الشريط الجانبي على الشاشات الكبيرة */
     transition: margin-right 0.3s ease;
+    width: 100%; /* التأكد من أخذ المساحة المتاحة */
+    min-width: 0; /* السماح بالتقلص */
   }
 
-  /* عند إخفاء الـ Sidebar */
-  body.sidebar-collapsed .sidebar {
-    transform: translateX(100%);
-  }
-
-  body.sidebar-collapsed .main-content {
-    margin-right: 0;
-  }
-
-  /* Overlay للشاشات الصغيرة */
+  /* Overlay للموبايل */
   .sidebar-overlay {
     display: none;
     position: fixed;
@@ -101,26 +104,35 @@
     right: 0;
     bottom: 0;
     background-color: rgba(0, 0, 0, 0.5);
-    z-index: 999;
+    z-index: 998;
   }
 
-  body:not(.sidebar-collapsed) .sidebar-overlay {
-    display: block;
-  }
-
-  /* أنماط متجاوبة */
+  /* Responsive: إزالة المسافة على الموبايل */
   @media (max-width: 992px) {
     .main-content {
-      margin-right: 0;
+      margin-right: 0 !important; /* إزالة المسافة تماماً */
+      width: 100vw; /* كامل عرض الشاشة */
+      max-width: 100%;
     }
 
     .sidebar {
-      transform: translateX(100%);
+      transform: translateX(100%); /* مخفي خارج الشاشة */
       transition: transform 0.3s ease;
     }
 
-    body:not(.sidebar-collapsed) .sidebar {
-      transform: translateX(0);
+    .sidebar.show-mobile {
+      transform: translateX(0); /* يظهر عند التفعيل */
+    }
+
+    .sidebar-overlay {
+      display: block; /* ظاهر على الموبايل */
+    }
+  }
+
+  /* للشاشات الصغيرة جداً */
+  @media (max-width: 576px) {
+    .content {
+      padding: 10px; /* تقليل padding على الموبايل */
     }
   }
 

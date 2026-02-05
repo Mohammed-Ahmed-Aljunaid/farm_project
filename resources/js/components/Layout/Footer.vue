@@ -30,10 +30,7 @@
         <div class="footer-section">
           <h3>تواصل معنا</h3>
           <div class="contact-info">
-            <div class="contact-item">
-              <i class="fas fa-envelope"></i>
-              <span>info@suqalmahsoul.com</span>
-            </div>
+          
             <div class="contact-item">
               <i class="fas fa-phone"></i>
               <span>+967 779991596</span>

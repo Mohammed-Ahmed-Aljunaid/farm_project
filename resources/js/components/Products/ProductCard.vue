@@ -248,7 +248,7 @@ const formatDate = (date) => {
 .product-image {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain; /* عرض الصورة كاملة بدون قص */
   transition: transform 0.3s ease;
 }
 

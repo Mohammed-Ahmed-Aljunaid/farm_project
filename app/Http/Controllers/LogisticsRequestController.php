@@ -266,7 +266,7 @@ class LogisticsRequestController extends Controller
             $admin->notifications()->create([
                 'type' => 'logistics_rejected',
                 'title' => 'رفض عرض لوجستي',
-                'body' => "قام {$logistics->buyer->name} برفض العرض اللوجستي #{$logistics->id}",
+                'body' => "قام {$logistics->buyer->name} برفض العرض اللوجستي #{$logistics->id}. السبب: {$validated['reason']}",
                 'data' => json_encode([
                     'logistics_id' => $logistics->id,
                     'buyer_name' => $logistics->buyer->name,

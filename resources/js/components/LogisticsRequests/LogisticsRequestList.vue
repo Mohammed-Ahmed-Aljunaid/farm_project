@@ -159,26 +159,17 @@
       </div>
     </div>
 
-    <!-- Response Dialog -->
-    <ResponseDialog
-      modal-id="responseLogisticsModal"
-      :request="selectedRequest"
-      @confirm="handleResponseConfirm"
-    />
-  </div>
+    </div>
 </template>
 
 <script setup>
 import { useLogisticsRequestsStore } from '@/stores/logisticsRequests';
 import { ref, onMounted, computed } from 'vue';
 import LogisticsCard from './LogisticsCard.vue';
-import ResponseDialog from './ResponseDialog.vue';
-import { Modal } from 'bootstrap';
 
 const logisticsStore = useLogisticsRequestsStore();
 const statusFilter = ref('');
 const requesterTypeFilter = ref('');
-const selectedRequest = ref(null);
 const pagination = ref(null);
 const currentPage = ref(1);
 
@@ -263,32 +254,53 @@ const getVisiblePages = () => {
   return pages;
 };
 
-const openResponseDialog = (requestId) => {
+const openResponseDialog = async (requestId) => {
   const request = requests.value.find(r => r.id === requestId);
-  selectedRequest.value = request;
+  if (!request) return;
   
-  const modal = new Modal(document.getElementById('responseLogisticsModal'));
-  modal.show();
-};
-
-const handleResponseConfirm = async (responseData) => {
-  if (!selectedRequest.value) return;
+  // طلب التكلفة المقدرة
+  const cost = window.prompt(
+    `الاستجابة لطلب #${request.id}\nالخدمات: ${request.services ? request.services.join(', ') : ''}\n\nالتكلفة المقدرة (ريال):`,
+    ''
+  );
+  
+  if (!cost || isNaN(cost) || parseFloat(cost) <= 0) {
+    alert('يجب إدخال تكلفة صحيحة');
+    return;
+  }
+  
+  // طلب تاريخ التنفيذ
+  const executionDate = window.prompt(
+    'تاريخ التنفيذ المتوقع (YYYY-MM-DD):',
+    new Date().toISOString().split('T')[0]
+  );
+  
+  // طلب الملاحظات
+  const notes = window.prompt(
+   'ملاحظات وتفاصيل الاستجابة (سيتم إرسالها للطالب):',
+    ''
+  );
+  
+  if (!notes || notes.trim() === '') {
+    alert('يجب إدخال ملاحظات الاستجابة');
+    return;
+  }
+  
+  if (notes.length > 1000) {
+    alert('الملاحظات يجب ألا تتجاوز 1000 حرف');
+    return;
+  }
   
   try {
-    await logisticsStore.respondToRequest(selectedRequest.value.id, responseData);
+    const responseData = {
+      estimated_cost: parseFloat(cost),
+      execution_date: executionDate || null,
+      admin_response: notes.trim()
+    };
     
-    // Close modal
-    const modal = Modal.getInstance(document.getElementById('responseLogisticsModal'));
-    if (modal) modal.hide();
-    
-    // Show success message
+    await logisticsStore.respondToRequest(requestId, responseData);
     alert('تم إرسال الاستجابة بنجاح\nسيتم إرسال إشعار للطالب');
-    
-    // Refresh requests
     fetchRequests();
-    
-    // Clear selected request
-    selectedRequest.value = null;
   } catch (err) {
     alert('حدث خطأ أثناء إرسال الاستجابة. الرجاء المحاولة مرة أخرى.');
   }

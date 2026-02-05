@@ -177,141 +177,19 @@
           </div>
         </div>
       </div>
-
-      <!-- User Form Modal -->
-      <div class="modal fade agricultural-modal" id="userModal" tabindex="-1" role="dialog" aria-labelledby="userModalLabel" aria-hidden="true">
-        <div class="modal-dialog" role="document">
-          <div class="modal-content">
-            <div class="modal-header agricultural-modal-header">
-              <div class="modal-title-container">
-                <i class="fas fa-user-plus modal-icon"></i>
-                <h5 class="modal-title" id="userModalLabel">
-                  {{ isEditing ? 'تعديل بيانات المستخدم' : 'إضافة مستخدم جديد' }}
-                </h5>
-              </div>
-              <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-              </button>
-            </div>
-            <div class="modal-body agricultural-modal-body">
-              <form @submit.prevent="saveUser">
-                <div class="form-grid">
-                  <div class="form-group">
-                    <label for="name">الاسم الكامل</label>
-                    <div class="input-container">
-                      <i class="fas fa-user input-icon"></i>
-                      <input type="text" class="form-input" id="name" v-model="currentUser.name" required>
-                    </div>
-                  </div>
-
-                  <div class="form-group">
-                    <label for="email">البريد الإلكتروني</label>
-                    <div class="input-container">
-                      <i class="fas fa-envelope input-icon"></i>
-                      <input type="email" class="form-input" id="email" v-model="currentUser.email" required>
-                    </div>
-                  </div>
-
-                  <div class="form-group" v-if="!isEditing">
-                    <label for="password">كلمة المرور</label>
-                    <div class="input-container">
-                      <i class="fas fa-lock input-icon"></i>
-                      <input type="password" class="form-input" id="password" v-model="currentUser.password" required>
-                    </div>
-                  </div>
-
-                  <div class="form-group" v-if="!isEditing">
-                    <label for="password_confirmation">تأكيد كلمة المرور</label>
-                    <div class="input-container">
-                      <i class="fas fa-lock input-icon"></i>
-                      <input type="password" class="form-input" id="password_confirmation" v-model="currentUser.password_confirmation" required>
-                    </div>
-                  </div>
-
-                  <div class="form-group">
-                    <label for="phone">رقم الهاتف</label>
-                    <div class="input-container">
-                      <i class="fas fa-phone input-icon"></i>
-                      <input type="text" class="form-input" id="phone" v-model="currentUser.phone" required>
-                    </div>
-                  </div>
-
-                  <div class="form-group">
-                    <label for="city">المدينة</label>
-                    <div class="input-container">
-                      <i class="fas fa-map-marker-alt input-icon"></i>
-                      <input type="text" class="form-input" id="city" v-model="currentUser.city" required>
-                    </div>
-                  </div>
-
-                  <div class="form-group">
-                    <label for="address">العنوان التفصيلي</label>
-                    <div class="input-container">
-                      <i class="fas fa-home input-icon"></i>
-                      <input type="text" class="form-input" id="address" v-model="currentUser.address" required>
-                    </div>
-                  </div>
-
-                  <div class="form-group">
-                    <label for="national_id">الرقم الوطني</label>
-                    <div class="input-container">
-                      <i class="fas fa-id-card input-icon"></i>
-                      <input type="text" class="form-input" id="national_id" v-model="currentUser.national_id">
-                    </div>
-                  </div>
-
-                  <div class="form-group">
-                    <label for="role">الدور</label>
-                    <div class="input-container">
-                      <i class="fas fa-user-tag input-icon"></i>
-                      <select class="form-input" id="role" v-model="currentUser.role" required>
-                        <option value="">اختر الدور</option>
-                        <option value="admin">مدير النظام</option>
-                        <option value="consultant">استشاري</option>
-                        <option value="farmer">مزارع</option>
-                        <option value="buyer">مشتري</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div class="form-group">
-                    <label class="switch-label">
-                      <span>حالة الحساب</span>
-                      <div class="switch-container">
-                        <label class="switch">
-                          <input type="checkbox" v-model="currentUser.is_active">
-                          <span class="slider round"></span>
-                        </label>
-                        <span class="switch-text">{{ currentUser.is_active ? 'نشط' : 'غير نشط' }}</span>
-                      </div>
-                    </label>
-                  </div>
-                </div>
-
-                <div class="modal-footer">
-                  <button type="button" class="agricultural-btn secondary-btn" data-dismiss="modal">إلغاء</button>
-                  <button type="submit" class="agricultural-btn primary-btn">
-                    <i class="fas fa-save"></i> حفظ البيانات
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   </template>
 
   <script>
   import { useUsersStore } from '@/stores/users';
-  import { ref, reactive, onMounted } from 'vue';
-  import { Modal } from 'bootstrap';
-  import { closeModalProperly, openModalProperly } from '@/utils/modalHelper';
+  import { ref, onMounted } from 'vue';
+  import { useRouter } from 'vue-router';
 
   export default {
     name: 'UserList',
     setup() {
       const usersStore = useUsersStore();
+      const router = useRouter();
       const users = ref([]);
       const pagination = ref(null);
       const loading = ref(false);
@@ -320,20 +198,6 @@
       const roleFilter = ref('');
       const statusFilter = ref('');
       const currentPage = ref(1);
-      const isEditing = ref(false);
-      const currentUser = reactive({
-        id: null,
-        name: '',
-        email: '',
-        password: '',
-        password_confirmation: '',
-        phone: '',
-        city: '',
-        address: '',
-        national_id: '',
-        role: 'buyer',
-        is_active: true,
-      });
 
       const fetchUsers = async () => {
         loading.value = true;
@@ -371,69 +235,15 @@
       };
 
       const showCreateForm = () => {
-        isEditing.value = false;
-        Object.assign(currentUser, {
-          id: null,
-          name: '',
-          email: '',
-          password: '',
-          password_confirmation: '',
-          phone: '',
-          city: '',
-          address: '',
-          national_id: '',
-          role: '',
-          is_active: false,
-        });
-        const modal = new Modal(document.getElementById('userModal'));
-        modal.show();
+        router.push({ name: 'users.create' });
       };
 
       const editUser = (user) => {
-        isEditing.value = true;
-        Object.assign(currentUser, user);
-        const modal = new Modal(document.getElementById('userModal'));
-        modal.show();
+        router.push({ name: 'users.edit', params: { id: user.id } });
       };
 
       const showUser = (user) => {
-        editUser(user);
-      };
-
-      const saveUser = async () => {
-        try {
-          if (isEditing.value) {
-            await usersStore.updateUser(currentUser.id, currentUser);
-          } else {
-            await usersStore.createUser(currentUser);
-          }
-          
-          // إغلاق Modal
-          const modalElement = document.getElementById('userModal');
-          const modal = Modal.getInstance(modalElement);
-          if (modal) {
-            modal.hide();
-          }
-          
-          // تنظيف فوري
-          document.body.classList.remove('modal-open');
-          document.body.style.overflow = '';
-          document.body.style.paddingRight = '';
-          
-          // تنظيف متأخر (للتأكد)
-          setTimeout(() => {
-            document.body.classList.remove('modal-open');
-            document.body.style.overflow = '';
-            document.body.style.paddingRight = '';
-            
-            const backdrops = document.querySelectorAll('.modal-backdrop');
-            backdrops.forEach(backdrop => backdrop.remove());
-          }, 500);
-          
-          fetchUsers();
-        } catch (err) {
-          error.value = usersStore.getError;
-        }
+        router.push({ name: 'users.show', params: { id: user.id } });
       };
 
       const toggleUserStatus = async (user) => {
@@ -503,31 +313,6 @@
 
       onMounted(() => {
         fetchUsers();
-        
-        // إصلاح مشكلة تعليق الصفحة - إضافة event listeners للـ Modal
-        const modalElement = document.getElementById('userModal');
-        if (modalElement) {
-          // عند إخفاء Modal
-          modalElement.addEventListener('hidden.bs.modal', () => {
-            // تنظيف كامل
-            document.body.classList.remove('modal-open');
-            document.body.style.overflow = '';
-            document.body.style.paddingRight = '';
-            
-            // إزالة جميع backdrops
-            const backdrops = document.querySelectorAll('.modal-backdrop');
-            backdrops.forEach(backdrop => backdrop.remove());
-          });
-          
-          // عند إغلاق Modal بأي طريقة
-          modalElement.addEventListener('hide.bs.modal', () => {
-            setTimeout(() => {
-              document.body.classList.remove('modal-open');
-              document.body.style.overflow = '';
-              document.body.style.paddingRight = '';
-            }, 100);
-          });
-        }
       });
 
       return {
@@ -538,14 +323,11 @@
         searchQuery,
         roleFilter,
         statusFilter,
-        isEditing,
-        currentUser,
         searchUsers,
         filterUsers,
         showCreateForm,
         showUser,
         editUser,
-        saveUser,
         toggleUserStatus,
         deleteUser,
         changePage,
@@ -1095,169 +877,6 @@
     transform: translateY(-2px);
   }
 
-  /* النافذة المنبثقة */
-  .agricultural-modal {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .agricultural-modal .modal-content {
-    border-radius: 16px;
-    border: none;
-    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
-    overflow: hidden;
-  }
-
-  .agricultural-modal-header {
-    background: linear-gradient(135deg, #2e7d32 0%, #66bb6a 100%);
-    color: white;
-    border: none;
-    padding: 20px 25px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .modal-title-container {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .modal-icon {
-    font-size: 24px;
-    color: #c8e6c9;
-  }
-
-  .agricultural-modal-title {
-    font-weight: 700;
-    font-size: 1.3rem;
-    margin: 0;
-  }
-
-  .agricultural-modal-body {
-    padding: 25px;
-  }
-
-  .form-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
-  }
-
-  .form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .form-group label {
-    font-weight: 600;
-    color: #424242;
-    font-size: 0.9rem;
-  }
-
-  .input-container {
-    position: relative;
-  }
-
-  .input-icon {
-    position: absolute;
-    left: 15px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #9e9e9e;
-  }
-
-  .form-input {
-    width: 100%;
-    padding: 12px 15px 12px 40px;
-    border: 2px solid #e0e0e0;
-    border-radius: 8px;
-    font-size: 0.95rem;
-    transition: all 0.3s ease;
-  }
-
-  .form-input:focus {
-    border-color: #4caf50;
-    outline: none;
-    box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.2);
-  }
-
-  .switch-label {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-weight: 600;
-    color: #424242;
-    font-size: 0.9rem;
-  }
-
-  .switch-container {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .switch {
-    position: relative;
-    display: inline-block;
-    width: 50px;
-    height: 24px;
-  }
-
-  .switch input {
-    opacity: 0;
-    width: 0;
-    height: 0;
-  }
-
-  .slider {
-    position: absolute;
-    cursor: pointer;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: #ccc;
-    transition: .4s;
-    border-radius: 24px;
-  }
-
-  .slider:before {
-    position: absolute;
-    content: "";
-    height: 16px;
-    width: 16px;
-    left: 4px;
-    bottom: 4px;
-    background-color: white;
-    transition: .4s;
-    border-radius: 50%;
-  }
-
-  input:checked + .slider {
-    background-color: #4caf50;
-  }
-
-  input:checked + .slider:before {
-    transform: translateX(26px);
-  }
-
-  .switch-text {
-    font-weight: 500;
-    color: #616161;
-  }
-
-  .modal-footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    padding-top: 20px;
-    border-top: 1px solid #f0f0f0;
-  }
-
   /* تأثيرات حركية */
   @keyframes fadeIn {
     from { opacity: 0; transform: translateY(20px); }
@@ -1272,7 +891,25 @@
     animation: fadeIn 0.5s ease-out;
   }
 
-  /* تصميم متجاوب */
+  /* تصميم متجاوب محسّن */
+  @media (max-width: 992px) {
+    .table-container {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    
+    .header-content {
+      flex-direction: column;
+      gap: 15px;
+      align-items: stretch;
+    }
+    
+    .agricultural-btn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
   @media (max-width: 768px) {
     .filters-container {
       flex-direction: column;
@@ -1282,22 +919,70 @@
     .filter-section {
       flex-direction: column;
     }
-
-    .form-grid {
-      grid-template-columns: 1fr;
+    
+    .filter-select {
+      width: 100%;
     }
 
-    .agricultural-table {
-      font-size: 0.85rem;
+    /* إخفاء بعض الأعمدة على الشاشات الصغيرة */
+    .agricultural-table .index-cell {
+      display: none;
     }
-
+    
     .agricultural-table thead th,
     .agricultural-table tbody td {
-      padding: 12px 15px;
+      padding: 10px 8px;
+      font-size: 0.85rem;
     }
 
     .actions-menu {
       flex-wrap: wrap;
+      gap: 6px;
+    }
+  }
+
+  @media (max-width: 576px) {
+    .agricultural-header {
+      padding: 0;
+    }
+
+    .header-content {
+      padding: 15px;
+    }
+
+    .card-title {
+      font-size: 1.2rem;
+    }
+
+    .pagination-container {
+      flex-direction: column;
+      gap: 15px;
+    }
+    
+    .pagination {
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    
+    .action-btn {
+      width: 30px;
+      height: 30px;
+      font-size: 11px;
+    }
+
+    .action-btn::after {
+      display: none;
+    }
+    
+    .role-badge {
+      min-width: 70px;
+      padding: 4px 8px;
+      font-size: 0.7rem;
+    }
+
+    /* إخفاء عمود معلومات الاتصال على الهواتف الصغيرة */
+    .agricultural-table .contact-cell {
+      display: none;
     }
   }
   </style>

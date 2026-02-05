@@ -9,8 +9,7 @@ foreach ($roles as $roleName) {
     Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
 }
 
-// حذف admin القديم إذا كان موجوداً
-User::where('email', 'admin@farm.com')->delete();
+
 
 // إنشاء مستخدم Admin جديد
 $admin = User::create([

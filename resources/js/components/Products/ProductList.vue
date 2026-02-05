@@ -167,27 +167,18 @@
       </div>
     </div>
 
-    <!-- Reject Dialog -->
-    <RejectDialog
-      modal-id="rejectProductModal"
-      :product="selectedProduct"
-      @confirm="handleRejectConfirm"
-    />
-  </div>
+    </div>
 </template>
 
 <script setup>
 import { useProductsStore } from '@/stores/products';
 import { ref, onMounted, computed } from 'vue';
 import ProductCard from './ProductCard.vue';
-import RejectDialog from './RejectDialog.vue';
-import { Modal } from 'bootstrap';
 
 const productsStore = useProductsStore();
 const searchQuery = ref('');
-const statusFilter = ref('pending'); // Default to pending
+const statusFilter = ref('pending');
 const typeFilter = ref('');
-const selectedProduct = ref(null);
 const pagination = ref(null);
 const currentPage = ref(1);
 
@@ -286,32 +277,29 @@ const handleApprove = async (productId) => {
   }
 };
 
-const openRejectDialog = (productId) => {
+const openRejectDialog = async (productId) => {
   const product = products.value.find(p => p.id === productId);
-  selectedProduct.value = product;
+  if (!product) return;
   
-  const modal = new Modal(document.getElementById('rejectProductModal'));
-  modal.show();
-};
-
-const handleRejectConfirm = async (reason) => {
-  if (!selectedProduct.value) return;
+  const reason = window.prompt(
+    `لرفض منتج: "${product.name}"\n\nالرجاء إدخال سبب الرفض (سيتم إرساله للمزارع):`,
+    ''
+  );
+  
+  if (!reason || reason.trim() === '') {
+    alert('يجب إدخال سبب الرفض');
+    return;
+  }
+  
+  if (reason.length > 500) {
+    alert('سبب الرفض يجب ألا يتجاوز 500 حرف');
+    return;
+  }
   
   try {
-    await productsStore.rejectProduct(selectedProduct.value.id, reason);
-    
-    // Close modal
-    const modal = Modal.getInstance(document.getElementById('rejectProductModal'));
-    if (modal) modal.hide();
-    
-    // Show success message
+    await productsStore.rejectProduct(productId, reason.trim());
     showNotification('success', 'تم رفض المنتج', 'سيتم إرسال إشعار للمزارع بسبب الرفض');
-    
-    // Refresh products
     fetchProducts();
-    
-    // Clear selected product
-    selectedProduct.value = null;
   } catch (err) {
     showNotification('error', 'حدث خطأ', 'فشل في رفض المنتج. الرجاء المحاولة مرة أخرى.');
   }

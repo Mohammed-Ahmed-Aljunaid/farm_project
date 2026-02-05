@@ -11,9 +11,12 @@
             <router-link v-if="$route.params.id" :to="{ name: 'UserList' }" class="agricultural-btn secondary-btn">
               <i class="fas fa-arrow-right"></i> العودة لقائمة المستخدمين
             </router-link>
-            <button class="agricultural-btn primary-btn" @click="showEditForm">
+            <router-link 
+              :to="$route.params.id ? `/users/${$route.params.id}/edit` : '/profile/edit'" 
+              class="agricultural-btn primary-btn"
+            >
               <i class="fas fa-edit"></i> تعديل البيانات
-            </button>
+            </router-link>
           </div>
         </div>
       </div>
@@ -139,107 +142,13 @@
           </div>
         </div>
       </div>
-
-      <!-- Edit Profile Modal -->
-      <div class="modal fade agricultural-modal" id="editProfileModal" tabindex="-1" role="dialog" aria-labelledby="editProfileModalLabel" aria-hidden="true">
-        <div class="modal-dialog" role="document">
-          <div class="modal-content">
-            <div class="modal-header agricultural-modal-header">
-              <div class="modal-title-container">
-                <i class="fas fa-user-edit modal-icon"></i>
-                <h5 class="modal-title" id="editProfileModalLabel">تعديل الملف الشخصي</h5>
-              </div>
-              <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-              </button>
-            </div>
-            <div class="modal-body agricultural-modal-body">
-              <form @submit.prevent="updateProfile">
-                <div class="form-grid">
-                  <div class="form-group">
-                    <label for="editName">الاسم الكامل</label>
-                    <div class="input-container">
-                      <i class="fas fa-user input-icon"></i>
-                      <input type="text" class="form-input" id="editName" v-model="editUser.name" required>
-                    </div>
-                  </div>
-
-                  <div class="form-group">
-                    <label for="editEmail">البريد الإلكتروني</label>
-                    <div class="input-container">
-                      <i class="fas fa-envelope input-icon"></i>
-                      <input type="email" class="form-input" id="editEmail" v-model="editUser.email" required>
-                    </div>
-                  </div>
-
-                  <div class="form-group">
-                    <label for="editPhone">رقم الهاتف</label>
-                    <div class="input-container">
-                      <i class="fas fa-phone input-icon"></i>
-                      <input type="text" class="form-input" id="editPhone" v-model="editUser.phone" required>
-                    </div>
-                  </div>
-
-                  <div class="form-group">
-                    <label for="editCity">المدينة</label>
-                    <div class="input-container">
-                      <i class="fas fa-map-marker-alt input-icon"></i>
-                      <input type="text" class="form-input" id="editCity" v-model="editUser.city" required>
-                    </div>
-                  </div>
-
-                  <div class="form-group">
-                    <label for="editAddress">العنوان التفصيلي</label>
-                    <div class="input-container">
-                      <i class="fas fa-home input-icon"></i>
-                      <input type="text" class="form-input" id="editAddress" v-model="editUser.address" required>
-                    </div>
-                  </div>
-
-                  <div class="form-group">
-                    <label for="editNationalId">الرقم الوطني</label>
-                    <div class="input-container">
-                      <i class="fas fa-id-card input-icon"></i>
-                      <input type="text" class="form-input" id="editNationalId" v-model="editUser.national_id">
-                    </div>
-                  </div>
-
-                  <div class="form-group">
-                    <label for="editPassword">كلمة المرور الجديدة</label>
-                    <div class="input-container">
-                      <i class="fas fa-lock input-icon"></i>
-                      <input type="password" class="form-input" id="editPassword" v-model="editUser.password" placeholder="اتركها فارغة إذا لم ترد تغييرها">
-                    </div>
-                  </div>
-
-                  <div class="form-group">
-                    <label for="editPasswordConfirm">تأكيد كلمة المرور</label>
-                    <div class="input-container">
-                      <i class="fas fa-lock input-icon"></i>
-                      <input type="password" class="form-input" id="editPasswordConfirm" v-model="editUser.password_confirmation" placeholder="أعد إدخال كلمة المرور الجديدة">
-                    </div>
-                  </div>
-                </div>
-
-                <div class="modal-footer">
-                  <button type="button" class="agricultural-btn secondary-btn" data-dismiss="modal">إلغاء</button>
-                  <button type="submit" class="agricultural-btn primary-btn">
-                    <i class="fas fa-save"></i> حفظ التغييرات
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   </template>
 
   <script>
-  import { ref, reactive, onMounted } from 'vue';
+  import { ref, onMounted } from 'vue';
   import { useAuthStore } from '@/stores/auth';
   import { useUsersStore } from '@/stores/users';
-  import { Modal } from 'bootstrap';
   import { useRoute } from 'vue-router';
 
   export default {
@@ -248,19 +157,9 @@
       const route = useRoute();
       const authStore = useAuthStore();
       const usersStore = useUsersStore();
-      const user = ref(null); // تهيئة كـ null لسهولة التحقق
+      const user = ref(null);
       const loading = ref(true);
       const error = ref(null);
-      const editUser = reactive({
-        name: '',
-        email: '',
-        phone: '',
-        city: '',
-        address: '',
-        national_id: '',
-        password: '',
-        password_confirmation: ''
-      });
 
      // في مكون UserProfile.vue
 const fetchUserProfile = async () => {
@@ -291,45 +190,7 @@ const fetchUserProfile = async () => {
     loading.value = false;
   }
 };
-      const showEditForm = () => {
-        // Copy user data to edit form
-        if (!user.value) return;
 
-        Object.assign(editUser, {
-          name: user.value.name,
-          email: user.value.email,
-          phone: user.value.phone,
-          city: user.value.city,
-          address: user.value.address,
-          national_id: user.value.national_id || '',
-          password: '',
-          password_confirmation: ''
-        });
-
-        const modal = new Modal(document.getElementById('editProfileModal'));
-        modal.show();
-      };
-
-      const updateProfile = async () => {
-        try {
-          if (route.params.id) {
-            // تحديث بيانات مستخدم محدد
-            await usersStore.updateUser(route.params.id, editUser);
-          } else {
-            // تحديث بيانات المستخدم الحالي
-            const response = await authStore.updateUserProfile(editUser);
-            // تحديث بيانات المستخدم المحلي بعد التحديث الناجح
-            user.value = response.data;
-          }
-
-          const modal = Modal.getInstance(document.getElementById('editProfileModal'));
-          if (modal) modal.hide();
-
-          fetchUserProfile(); // Refresh data
-        } catch (err) {
-          error.value = 'فشل في تحديث بيانات الملف الشخصي';
-        }
-      };
 
       // Helper methods
       const getRoleClass = (role) => {
@@ -366,9 +227,6 @@ const fetchUserProfile = async () => {
         user,
         loading,
         error,
-        editUser,
-        showEditForm,
-        updateProfile,
         getRoleClass,
         getRoleLabel,
         formatDate
